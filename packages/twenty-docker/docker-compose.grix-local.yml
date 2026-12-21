@@ -1,0 +1,19 @@
+# Local GRiX stack on http://localhost:3010 — use with packages/twenty-docker/docker-compose.yml
+#   docker compose -f docker-compose.yml -f docker-compose.grix-local.yml --env-file .env.grix-local up -d
+
+name: twenty
+
+services:
+  server:
+    image: twenty:grix-local
+    ports:
+      - "3010:3000"
+
+  worker:
+    image: twenty:grix-local
+
+  adminer:
+    image: adminer:latest
+    ports:
+      - "8081:8080"
+    restart: unless-stopped

@@ -1,4 +1,10 @@
 **/**/.env
+**/**/.env.local
+**/**/.env.development.local
+**/**/.env.test.local
+**/**/.env.production.local
+**/**/.env.grix.local
+/packages/twenty-docker/.env.grix-local
 .DS_Store
 /.idea
 .claude/*
@@ -72,6 +78,7 @@ screenshots/
 **/graphify-out/
 
 # Local scratch scripts
+/packages/twenty-docker/scripts/BUILD-LOCAL-GRIX.md
 /.verify*.mjs
 /.shot*.mjs
 /.diag*.mjs

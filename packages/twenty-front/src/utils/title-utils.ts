@@ -1,5 +1,26 @@
 import { t } from '@lingui/core/macro';
+import { isNonEmptyString } from '@sniptt/guards';
 import { AppBasePath, AppPath, SettingsPath } from 'twenty-shared/types';
+
+export const DEFAULT_PAGE_TITLE = 'GRIX CRM';
+
+export const getWorkspacePageTitleFallback = ({
+  currentWorkspaceDisplayName,
+  publicWorkspaceDisplayName,
+}: {
+  currentWorkspaceDisplayName?: string | null;
+  publicWorkspaceDisplayName?: string | null;
+}): string => {
+  if (isNonEmptyString(currentWorkspaceDisplayName)) {
+    return currentWorkspaceDisplayName;
+  }
+
+  if (isNonEmptyString(publicWorkspaceDisplayName)) {
+    return publicWorkspaceDisplayName;
+  }
+
+  return DEFAULT_PAGE_TITLE;
+};
 
 enum SettingsPathPrefixes {
   AppPreferences = `${AppBasePath.Settings}/${SettingsPath.AppPreferences}`,
@@ -25,7 +46,10 @@ const getPathnameOrPrefix = (pathname: string) => {
   return pathname;
 };
 
-export const getPageTitleFromPath = (pathname: string): string => {
+export const getPageTitleFromPath = (
+  pathname: string,
+  defaultTitle: string = DEFAULT_PAGE_TITLE,
+): string => {
   const pathnameOrPrefix = getPathnameOrPrefix(pathname);
   switch (pathnameOrPrefix) {
     case AppPath.Verify:
@@ -63,6 +87,6 @@ export const getPageTitleFromPath = (pathname: string): string => {
     case SettingsPathPrefixes.Community:
       return t`Community - Settings`;
     default:
-      return 'GRIX CRM';
+      return defaultTitle;
   }
 };

@@ -1,3 +1,4 @@
+import { useWorkspacePageTitleFallback } from '@/app/hooks/useWorkspacePageTitleFallback';
 import { EmptyState } from '@/ui/feedback/empty-state/components/EmptyState';
 import { NavigationButton } from '@/ui/input/components/NavigationButton';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -39,10 +40,11 @@ const StyledButtonContainer = styled.div`
 
 export const NotFound = () => {
   const { t } = useLingui();
+  const defaultTitle = useWorkspacePageTitleFallback();
 
   return (
     <>
-      <PageTitle title={t`Page Not Found | GRIX CRM`} />
+      <PageTitle title={`${t`Page Not Found`} | ${defaultTitle}`} />
       <StyledBackDrop>
         <ErrorState.Root>
           <AnimatedPlaceholder type="error404" />

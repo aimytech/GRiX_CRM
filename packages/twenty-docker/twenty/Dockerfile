@@ -51,15 +51,23 @@ RUN yarn workspaces focus twenty-monorepo twenty-server twenty-emails twenty-sha
 
 FROM server-deps AS twenty-server-build
 
+ARG SKIP_LINGUI_EXTRACT=false
+
 COPY ./packages/twenty-emails /app/packages/twenty-emails
 COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
 COPY ./packages/twenty-server /app/packages/twenty-server
 
-RUN npx nx run twenty-server:lingui:extract && \
-    npx nx run twenty-server:lingui:compile && \
-    npx nx run twenty-emails:lingui:extract && \
-    npx nx run twenty-emails:lingui:compile
+# SKIP_LINGUI_EXTRACT=true skips extract (heavy in slow/emulated builders); run compile on host first for GRiX deploy builds.
+RUN if [ "$SKIP_LINGUI_EXTRACT" = "true" ]; then \
+      npx nx run twenty-server:lingui:compile && \
+      npx nx run twenty-emails:lingui:compile; \
+    else \
+      npx nx run twenty-server:lingui:extract && \
+      npx nx run twenty-server:lingui:compile && \
+      npx nx run twenty-emails:lingui:extract && \
+      npx nx run twenty-emails:lingui:compile; \
+    fi
 
 RUN npx nx run twenty-server:build
 
@@ -73,14 +81,20 @@ RUN yarn workspaces focus --production twenty-emails twenty-shared twenty-client
 
 FROM front-deps AS twenty-front-build
 
+ARG SKIP_LINGUI_EXTRACT=false
+
 COPY ./packages/twenty-front /app/packages/twenty-front
 COPY ./packages/twenty-front-component-renderer /app/packages/twenty-front-component-renderer
 COPY ./packages/twenty-ui /app/packages/twenty-ui
 COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-sdk /app/packages/twenty-sdk
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
-RUN npx nx run twenty-front:lingui:extract && \
-    npx nx run twenty-front:lingui:compile
+RUN if [ "$SKIP_LINGUI_EXTRACT" = "true" ]; then \
+      npx nx run twenty-front:lingui:compile; \
+    else \
+      npx nx run twenty-front:lingui:extract && \
+      npx nx run twenty-front:lingui:compile; \
+    fi
 # To skip the memory-intensive frontend build, pre-build on the host:
 #   npx nx build twenty-front
 # The check below will use packages/twenty-front/build/ if it already exists.
