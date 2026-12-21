@@ -16,6 +16,7 @@ import { DialogManager } from '@/ui/feedback/dialog-manager/components/DialogMan
 import { DialogComponentInstanceContext } from '@/ui/feedback/dialog-manager/contexts/DialogComponentInstanceContext';
 import { AppToaster } from '@/ui/feedback/toast/components/AppToaster';
 import { PageFavicon } from '@/app/components/PageFavicon';
+import { useWorkspacePageTitleFallback } from '@/app/hooks/useWorkspacePageTitleFallback';
 import { PageTitle } from '@/ui/utilities/page-title/components/PageTitle';
 import { WorkspaceProviderEffect } from '@/workspace/components/WorkspaceProviderEffect';
 import { getPageTitleFromPath } from '~/utils/title-utils';
@@ -24,7 +25,8 @@ export const RootAppProviders = () => {
   const { pathname } = useLocation();
   // getPageTitleFromPath reads the global i18n, so subscribe to re-render on locale change
   useLingui();
-  const pageTitle = getPageTitleFromPath(pathname);
+  const defaultTitle = useWorkspacePageTitleFallback();
+  const pageTitle = getPageTitleFromPath(pathname, defaultTitle);
 
   return (
     <SharedAppProviders>

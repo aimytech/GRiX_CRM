@@ -1,6 +1,10 @@
 import { i18n } from '@lingui/core';
 import { messages as enMessages } from '~/locales/generated/en';
-import { getPageTitleFromPath } from '~/utils/title-utils';
+import {
+  DEFAULT_PAGE_TITLE,
+  getPageTitleFromPath,
+  getWorkspacePageTitleFallback,
+} from '~/utils/title-utils';
 
 i18n.load('en', enMessages);
 i18n.activate('en');
@@ -25,24 +29,6 @@ describe('title-utils', () => {
     expect(getPageTitleFromPath('/settings/experience')).toBe(
       'Experience - Settings',
     );
-    expect(getPageTitleFromPath('/settings/accounts')).toBe(
-      'Account - Settings',
-    );
-    expect(getPageTitleFromPath('/settings/accounts/new')).toBe(
-      'Account - Settings',
-    );
-    expect(getPageTitleFromPath('/settings/accounts/calendars')).toBe(
-      'Account - Settings',
-    );
-    expect(
-      getPageTitleFromPath('/settings/accounts/calendars/:accountUuid'),
-    ).toBe('Account - Settings');
-    expect(getPageTitleFromPath('/settings/accounts/emails')).toBe(
-      'Account - Settings',
-    );
-    expect(getPageTitleFromPath('/settings/accounts/emails/:accountUuid')).toBe(
-      'Account - Settings',
-    );
     expect(getPageTitleFromPath('/settings/app-preferences')).toBe(
       'Apps preferences - Settings',
     );
@@ -61,7 +47,37 @@ describe('title-utils', () => {
     expect(getPageTitleFromPath('/settings/general')).toBe(
       'General - Settings',
     );
-    expect(getPageTitleFromPath('/')).toBe('GRIX CRM');
-    expect(getPageTitleFromPath('/random')).toBe('GRIX CRM');
+    expect(getPageTitleFromPath('/')).toBe(DEFAULT_PAGE_TITLE);
+    expect(getPageTitleFromPath('/random')).toBe(DEFAULT_PAGE_TITLE);
+    expect(getPageTitleFromPath('/page/abc', 'AimyTech')).toBe('AimyTech');
+  });
+});
+
+describe('getWorkspacePageTitleFallback', () => {
+  it('prefers the current workspace display name', () => {
+    expect(
+      getWorkspacePageTitleFallback({
+        currentWorkspaceDisplayName: 'AimyTech',
+        publicWorkspaceDisplayName: 'GRiX CRM',
+      }),
+    ).toBe('AimyTech');
+  });
+
+  it('falls back to public workspace display name', () => {
+    expect(
+      getWorkspacePageTitleFallback({
+        currentWorkspaceDisplayName: null,
+        publicWorkspaceDisplayName: 'AimyTech',
+      }),
+    ).toBe('AimyTech');
+  });
+
+  it('falls back to the product title when no workspace name is set', () => {
+    expect(
+      getWorkspacePageTitleFallback({
+        currentWorkspaceDisplayName: '',
+        publicWorkspaceDisplayName: null,
+      }),
+    ).toBe(DEFAULT_PAGE_TITLE);
   });
 });

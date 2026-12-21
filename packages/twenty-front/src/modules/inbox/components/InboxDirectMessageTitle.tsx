@@ -1,23 +1,24 @@
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
+import { getInboxDirectMessagePeerWorkspaceMemberIds } from 'twenty-shared/ai';
 import { isDefined } from 'twenty-shared/utils';
-import { Avatar } from 'twenty-ui/primitives/data-display';
+import { getWorkspaceMemberNameOrEmail } from 'twenty-shared/workspace';
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/typography';
 import { themeCssVariables } from 'twenty-ui/theme';
 
-import { aiChatThreadRecordFamilySelector } from '@/ai/states/selectors/aiChatThreadRecordFamilySelector';
-import { getAiChatDirectMessagePeerWorkspaceMemberIds } from '@/ai/utils/getAiChatDirectMessagePeerWorkspaceMemberIds';
+import { InboxDirectMessageAvatar } from '@/inbox/components/InboxDirectMessageAvatar';
+import { aiChatThreadRecordFamilySelector } from '@/ai-chat/threads/states/selectors/aiChatThreadRecordFamilySelector';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { currentWorkspaceMembersState } from '@/auth/states/currentWorkspaceMembersState';
 import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { getWorkspaceMemberNameOrEmail } from '@/workspace-member/utils/getWorkspaceMemberNameOrEmail';
 
 const StyledTitle = styled.div`
   align-items: center;
   display: flex;
   gap: ${themeCssVariables.spacing[1]};
   min-width: 0;
+  padding-block: ${themeCssVariables.spacing[1]};
 `;
 
 type InboxDirectMessageTitleProps = {
@@ -38,7 +39,7 @@ export const InboxDirectMessageTitle = ({
   );
 
   const [peerWorkspaceMemberId] = isDefined(thread)
-    ? getAiChatDirectMessagePeerWorkspaceMemberIds({
+    ? getInboxDirectMessagePeerWorkspaceMemberIds({
         thread,
         currentWorkspaceMemberId: currentWorkspaceMember?.id,
       })
@@ -52,12 +53,11 @@ export const InboxDirectMessageTitle = ({
 
   return (
     <StyledTitle>
-      <Avatar
+      <InboxDirectMessageAvatar
+        workspaceMemberId={peerWorkspaceMemberId}
         name={peerName}
-        src={peerWorkspaceMember?.avatarUrl}
+        avatarUrl={peerWorkspaceMember?.avatarUrl}
         colorSeed={peerWorkspaceMemberId ?? threadId}
-        shape="circle"
-        size="md"
       />
       <OverflowingTextWithTooltip text={peerName} />
     </StyledTitle>

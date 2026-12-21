@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { baseWorkflowActionSettingsSchema } from './base-workflow-action-settings-schema';
 import { workflowFileSchema } from './workflow-file-action-schema';
 import { workflowVariableReferenceSchema } from './workflow-variable-reference-schema';
@@ -16,15 +17,16 @@ export type WorkflowEmailFiles = z.infer<typeof workflowEmailFilesSchema>;
 
 export const workflowSendEmailActionSettingsSchema =
   baseWorkflowActionSettingsSchema.extend({
-    input: z.object({
+    input: z.strictObject({
       connectedAccountId: z.string(),
       fromHandle: z.string().trim().optional(),
-      recipients: z.object({
+      recipients: z.strictObject({
         to: z.string().optional(),
         cc: z.string().optional(),
         bcc: z.string().optional(),
       }),
       subject: z.string().optional(),
+      // Saving checks the format (validateWorkflowStepParams); past runs must still parse
       body: z
         .string()
         .optional()

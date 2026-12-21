@@ -12,7 +12,6 @@ type NavigationDrawerInboxChannelRolesSubmenuProps = {
   onChange: (roleIds: string[]) => void;
 };
 
-// Roles with access to all channels read it either way, so they stay checked
 export const NavigationDrawerInboxChannelRolesSubmenu = ({
   roleIds,
   onChange,
@@ -23,7 +22,6 @@ export const NavigationDrawerInboxChannelRolesSubmenu = ({
     fetchPolicy: 'cache-and-network',
   });
   const roles = data?.agentChatChannelRoles ?? [];
-  // Kept here so quick toggles build on each other before the list reloads
   const [checkedRoleIds, setCheckedRoleIds] = useState(roleIds);
 
   const toggleRole = (roleId: string) => {
@@ -56,14 +54,12 @@ export const NavigationDrawerInboxChannelRolesSubmenu = ({
                 key={role.id}
                 startIcon={<RoleIcon />}
                 selected={
-                  role.canAccessAllAgentChatChannels ||
+                  role.canAccessAllInboxChannels ||
                   checkedRoleIds.includes(role.id)
                 }
-                disabled={role.canAccessAllAgentChatChannels}
+                disabled={role.canAccessAllInboxChannels}
                 description={
-                  role.canAccessAllAgentChatChannels
-                    ? t`All channels`
-                    : undefined
+                  role.canAccessAllInboxChannels ? t`All channels` : undefined
                 }
                 descriptionPlacement="end"
                 closeOnSelect={false}

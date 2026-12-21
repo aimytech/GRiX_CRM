@@ -1,5 +1,5 @@
+import { useWorkspacePageTitleFallback } from '@/app/hooks/useWorkspacePageTitleFallback';
 import { EmptyState } from '@/ui/feedback/empty-state/components/EmptyState';
-import { ErrorState } from '@/ui/feedback/empty-state/components/ErrorState';
 import { NavigationButton } from '@/ui/input/components/NavigationButton';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Suspense, lazy } from 'react';
@@ -15,6 +15,7 @@ import { AnimatedPlaceholder } from '@/ui/feedback/empty-state/components/Animat
 import { RootStackingContextZIndices } from '@/ui/layout/constants/RootStackingContextZIndices';
 import { PageTitle } from '@/ui/utilities/page-title/components/PageTitle';
 import { styled } from '@linaria/react';
+import { ErrorState } from 'twenty-ui/components/feedback';
 import { MainButton } from 'twenty-ui/components/input';
 import { themeCssVariables } from 'twenty-ui/theme';
 
@@ -39,15 +40,16 @@ const StyledButtonContainer = styled.div`
 
 export const NotFound = () => {
   const { t } = useLingui();
+  const defaultTitle = useWorkspacePageTitleFallback();
 
   return (
     <>
-      <PageTitle title={t`Page Not Found | GRIX CRM`} />
+      <PageTitle title={`${t`Page Not Found`} | ${defaultTitle}`} />
       <StyledBackDrop>
         <ErrorState.Root>
           <AnimatedPlaceholder type="error404" />
           <EmptyState.Content>
-            <ErrorState.Title>
+            <ErrorState.Title level={1}>
               <Trans>Off the beaten path</Trans>
             </ErrorState.Title>
             <ErrorState.Description>

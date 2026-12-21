@@ -27,6 +27,8 @@ export class SearchHelpCenterTool implements Tool {
   description =
     "Search GRIX CRM's documentation before saying how to do something in GRIX CRM, where it is or whether it exists. Name only the menus, buttons, options and steps its results show.";
   inputSchema = SearchHelpCenterInputZodSchema;
+  isReadOnly = true;
+  isOpenWorld = true;
 
   constructor(
     private readonly secureHttpClientService: SecureHttpClientService,

@@ -10,6 +10,7 @@ import { Args, Context, Mutation } from '@nestjs/graphql';
 
 import { PermissionFlagType } from 'twenty-shared/constants';
 
+import { buildActorMetadataFromAuthContext } from 'src/engine/core-modules/actor/utils/build-actor-metadata-from-auth-context.util';
 import { getWorkspaceAuthContext } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
@@ -27,7 +28,7 @@ import { SendEmailInput } from 'src/modules/messaging/message-outbound-manager/d
 import { SendEmailService } from 'src/modules/messaging/message-outbound-manager/services/send-email.service';
 import { SentMessageRecordLinkService } from 'src/modules/messaging/message-outbound-manager/services/sent-message-record-link.service';
 import { CustomException } from 'src/utils/custom-exception';
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, parseJson } from 'twenty-shared/utils';
 import { isNonEmptyString } from '@sniptt/guards';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 
@@ -84,7 +85,7 @@ export class SendEmailResolver {
             bcc: input.bcc ?? '',
           },
           subject: input.subject,
-          body: input.body,
+          body: parseJson<unknown>(input.body),
           connectedAccountId: input.connectedAccountId,
           fromHandle: input.fromHandle,
           files: input.files ?? [],
@@ -121,6 +122,9 @@ export class SendEmailResolver {
               sendResult,
               data,
               workspaceId: workspace.id,
+              createdBy: buildActorMetadataFromAuthContext(
+                getWorkspaceAuthContext(),
+              ),
             })
           : undefined;
 

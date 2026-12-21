@@ -8,12 +8,13 @@ import { type ToolOutput } from 'src/engine/core-modules/tool/types/tool-output.
 import { WEBHOOK_DELETE_ACCESS_POLICY } from 'src/engine/metadata-modules/webhook/constants/webhook-delete-access-policy.constant';
 import { WebhookService } from 'src/engine/metadata-modules/webhook/webhook.service';
 
-const deleteWebhookInputSchema = z.object({
+const deleteWebhookInputSchema = z.strictObject({
   id: z.uuid().describe('The id of the webhook to delete'),
 });
 
 @DefineTool({
   name: 'delete_webhook',
+  isDestructive: true,
   category: ToolCategory.WEBHOOK,
   accessPolicy: WEBHOOK_DELETE_ACCESS_POLICY,
   description: `Delete a webhook by id. Use list_webhooks first if you don't know the id.`,

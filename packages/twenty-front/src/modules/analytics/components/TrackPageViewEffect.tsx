@@ -5,6 +5,7 @@ import {
   setSessionId,
   useEventTracker,
 } from '@/analytics/hooks/useEventTracker';
+import { useWorkspacePageTitleFallback } from '@/app/hooks/useWorkspacePageTitleFallback';
 import { AnalyticsType } from '~/generated-metadata/graphql';
 import { getPageTitleFromPath } from '~/utils/title-utils';
 
@@ -22,12 +23,13 @@ const stripQueryAndHash = (url: string): string => {
 export const TrackPageViewEffect = () => {
   const location = useLocation();
   const eventTracker = useEventTracker();
+  const defaultTitle = useWorkspacePageTitleFallback();
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setSessionId();
       eventTracker(AnalyticsType['PAGEVIEW'], {
-        name: getPageTitleFromPath(location.pathname),
+        name: getPageTitleFromPath(location.pathname, defaultTitle),
         properties: {
           pathname: location.pathname,
           locale: navigator.language,
@@ -40,7 +42,7 @@ export const TrackPageViewEffect = () => {
     }, PAGEVIEW_TRACKING_DELAY_IN_MS);
 
     return () => clearTimeout(timeoutId);
-  }, [eventTracker, location.pathname]);
+  }, [defaultTitle, eventTracker, location.pathname]);
 
   return null;
 };

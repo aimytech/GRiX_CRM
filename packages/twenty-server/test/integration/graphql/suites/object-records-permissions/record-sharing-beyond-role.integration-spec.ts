@@ -21,21 +21,22 @@ import { updateOneOperationFactory } from 'test/integration/graphql/utils/update
 import { createOneObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/create-one-object-metadata.util';
 import { deleteOneObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/delete-one-object-metadata.util';
 import { updateOneObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/update-one-object-metadata.util';
-import { upsertObjectPermissions } from 'test/integration/metadata/suites/object-permission/utils/upsert-object-permissions.util';
+import { setObjectRecordsPermissions } from 'test/integration/metadata/suites/object-permission/utils/set-object-records-permissions.util';
 import { findOneRoleByLabel } from 'test/integration/metadata/suites/role/utils/find-one-role-by-label.util';
-import { upsertRowLevelPermissionPredicates } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-predicates.util';
+import { upsertRowLevelPermissionRules } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-rules.util';
 import { updateFeatureFlag } from 'test/integration/metadata/suites/utils/update-feature-flag.util';
 import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 import { resolveWorkspaceMemberAuthContext } from 'test/integration/utils/resolve-workspace-member-auth-context.util';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
+import { waitForAllJobsToFinish } from 'test/integration/utils/wait-for-all-jobs-to-finish.util';
 
-import { type RecordSharePrincipalInput } from 'src/engine/permissions/record-share/dtos/record-sharing.dto';
+import { type RecordSharePrincipalInput } from 'src/engine/permissions/internal/record-share/dtos/record-sharing.dto';
 import { type PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { type RecordEventPermissionsReadService } from 'src/engine/permissions/record-event-permissions-read.service';
 import { type RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { type RecordShareStorageService } from 'src/engine/permissions/internal/record-share/services/record-share-storage.service';
+import { type RecordShareRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-share.repository';
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 import { WORKSPACE_MEMBER_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev-seeder/data/constants/workspace-member-data-seeds.constant';
 
@@ -59,7 +60,7 @@ describe('Records shared beyond the role that can access their object', () => {
   let objectMetadataId: string;
   let nameFieldMetadataId: string;
   let memberRoleId: string;
-  let shares: RecordShareStorageService;
+  let recordShareRepository: RecordShareRepository;
   const target = (recordId = SHARED_RECORD_ID) => ({
     objectMetadataId,
     recordId,
@@ -107,19 +108,14 @@ describe('Records shared beyond the role that can access their object', () => {
     );
 
   const setMemberObjectAccess = (canAccessObject: boolean) =>
-    upsertObjectPermissions({
-      expectToFail: false,
-      input: {
-        roleId: memberRoleId,
-        objectPermissions: [
-          {
-            objectMetadataId,
-            canReadObjectRecords: canAccessObject,
-            canUpdateObjectRecords: canAccessObject,
-            canSoftDeleteObjectRecords: canAccessObject,
-            canDestroyObjectRecords: canAccessObject,
-          },
-        ],
+    setObjectRecordsPermissions({
+      roleId: memberRoleId,
+      objectPermission: {
+        objectMetadataId,
+        canReadObjectRecords: canAccessObject,
+        canUpdateObjectRecords: canAccessObject,
+        canSoftDeleteObjectRecords: canAccessObject,
+        canDestroyObjectRecords: canAccessObject,
       },
     });
 
@@ -154,8 +150,8 @@ describe('Records shared beyond the role that can access their object', () => {
     );
 
   beforeAll(async () => {
-    shares = getAppProviderByClassName<RecordShareStorageService>(
-      'RecordShareStorageService',
+    recordShareRepository = getAppProviderByClassName<RecordShareRepository>(
+      'RecordShareRepository',
     );
     memberRoleId = (await findOneRoleByLabel({ label: 'Member' })).id;
 
@@ -194,10 +190,12 @@ describe('Records shared beyond the role that can access their object', () => {
   });
 
   beforeEach(async () => {
-    await shares.deleteByRecordIds({
+    await recordShareRepository.deleteRecordShares({
       workspaceId,
-      objectMetadataId,
-      recordIds: [SHARED_RECORD_ID, OTHER_RECORD_ID],
+      criteria: {
+        objectMetadataId,
+        recordIds: [SHARED_RECORD_ID, OTHER_RECORD_ID],
+      },
     });
     await setMemberObjectAccess(false);
   });
@@ -205,10 +203,12 @@ describe('Records shared beyond the role that can access their object', () => {
   afterAll(async () => {
     await setRecordSharingAndPrivateRecordsEnabled(false);
     await setMemberObjectAccess(true);
-    await shares.deleteByRecordIds({
+    await recordShareRepository.deleteRecordShares({
       workspaceId,
-      objectMetadataId,
-      recordIds: [SHARED_RECORD_ID, OTHER_RECORD_ID],
+      criteria: {
+        objectMetadataId,
+        recordIds: [SHARED_RECORD_ID, OTHER_RECORD_ID],
+      },
     });
     await makeGraphqlApiRequest(
       destroyManyOperationFactory({
@@ -452,26 +452,30 @@ describe('Records shared beyond the role that can access their object', () => {
   });
 
   it('should let a named grant reach a record the row filter of the role hides', async () => {
-    await upsertRowLevelPermissionPredicates({
+    await upsertRowLevelPermissionRules({
       expectToFail: false,
       input: {
         roleId: memberRoleId,
         objectMetadataId,
-        canCreateRecords: true,
-        canReadRecords: true,
-        canUpdateRecords: true,
-        canSoftDeleteRecords: true,
-        canDestroyRecords: true,
-        predicates: [
+        rules: [
           {
-            fieldMetadataId: nameFieldMetadataId,
-            operand: RowLevelPermissionPredicateOperand.CONTAINS,
-            value: 'Visible',
+            canCreateRecords: true,
+            canReadRecords: true,
+            canUpdateRecords: true,
+            canSoftDeleteRecords: true,
+            canDestroyRecords: true,
+            predicates: [
+              {
+                fieldMetadataId: nameFieldMetadataId,
+                operand: RowLevelPermissionPredicateOperand.CONTAINS,
+                value: 'Visible',
+              },
+            ],
           },
         ],
-        predicateGroups: [],
       },
     });
+    await waitForAllJobsToFinish();
 
     try {
       expect((await findIdsAsJony()).ids).toEqual([OTHER_RECORD_ID]);
@@ -488,39 +492,42 @@ describe('Records shared beyond the role that can access their object', () => {
         (await renameAsJony('Edited under a row filter')).body.errors,
       ).toBeUndefined();
     } finally {
-      await upsertRowLevelPermissionPredicates({
+      await upsertRowLevelPermissionRules({
         expectToFail: false,
         input: {
           roleId: memberRoleId,
           objectMetadataId,
-          predicates: [],
-          predicateGroups: [],
+          rules: [],
         },
       });
     }
   });
 
   it('should refuse a merge that would delete a record shared for editing only', async () => {
-    await upsertRowLevelPermissionPredicates({
+    await upsertRowLevelPermissionRules({
       expectToFail: false,
       input: {
         roleId: memberRoleId,
         objectMetadataId,
-        canCreateRecords: true,
-        canReadRecords: true,
-        canUpdateRecords: true,
-        canSoftDeleteRecords: true,
-        canDestroyRecords: true,
-        predicates: [
+        rules: [
           {
-            fieldMetadataId: nameFieldMetadataId,
-            operand: RowLevelPermissionPredicateOperand.CONTAINS,
-            value: 'Visible',
+            canCreateRecords: true,
+            canReadRecords: true,
+            canUpdateRecords: true,
+            canSoftDeleteRecords: true,
+            canDestroyRecords: true,
+            predicates: [
+              {
+                fieldMetadataId: nameFieldMetadataId,
+                operand: RowLevelPermissionPredicateOperand.CONTAINS,
+                value: 'Visible',
+              },
+            ],
           },
         ],
-        predicateGroups: [],
       },
     });
+    await waitForAllJobsToFinish();
 
     try {
       await setShare({
@@ -545,13 +552,12 @@ describe('Records shared beyond the role that can access their object', () => {
         [SHARED_RECORD_ID, OTHER_RECORD_ID].sort(),
       );
     } finally {
-      await upsertRowLevelPermissionPredicates({
+      await upsertRowLevelPermissionRules({
         expectToFail: false,
         input: {
           roleId: memberRoleId,
           objectMetadataId,
-          predicates: [],
-          predicateGroups: [],
+          rules: [],
         },
       });
     }

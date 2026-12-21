@@ -1,4 +1,4 @@
-import { type AiChatThreadRecord } from '@/ai/types/AiChatThreadRecord';
+import { type AiChatThreadRecord } from '@/ai-chat/threads/types/AiChatThreadRecord';
 
 export type InboxThreadListItemData = Pick<
   AiChatThreadRecord,
@@ -9,4 +9,4 @@ export type InboxThreadListItemData = Pick<
   | 'directMessageSecondWorkspaceMemberId'
   | 'deletedAt'
   | 'lastActivityAt'
->;
+> & { isUnread: boolean };

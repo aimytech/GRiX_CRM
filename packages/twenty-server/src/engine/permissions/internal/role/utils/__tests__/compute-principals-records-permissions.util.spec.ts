@@ -25,7 +25,7 @@ import {
   type PermissionsPrincipalsRoleMaps,
   resolvePermissionsPrincipalsWithRoles,
 } from 'src/engine/permissions/internal/principal/utils/resolve-permissions-principals-with-roles.util';
-import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/constants/no-role-records-permissions.constant';
+import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/internal/constants/no-role-records-permissions.constant';
 import { computePrincipalsRecordsPermissions } from 'src/engine/permissions/internal/role/utils/compute-principals-records-permissions.util';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
 
@@ -153,7 +153,19 @@ describe('computePrincipalsRecordsPermissions', () => {
   it('should resolve a single role unchanged', () => {
     expect(
       computeForPrincipals({
-        mainPrincipal: { type: 'role', roleId: 'agent-role-id' },
+        mainPrincipal: { type: 'role', roleIds: ['agent-role-id'] },
+        applicationPrincipal: { type: 'customApplication' },
+      }),
+    ).toEqual(agentRolePermissions);
+  });
+
+  it('should add up the grants of the main roles', () => {
+    expect(
+      computeForPrincipals({
+        mainPrincipal: {
+          type: 'role',
+          roleIds: ['default-role-id', 'agent-role-id'],
+        },
         applicationPrincipal: { type: 'customApplication' },
       }),
     ).toEqual(agentRolePermissions);
@@ -164,7 +176,7 @@ describe('computePrincipalsRecordsPermissions', () => {
       computeForPrincipals({
         mainPrincipal: {
           type: 'role',
-          roleId: 'default-role-id',
+          roleIds: ['default-role-id'],
         },
         applicationPrincipal: {
           type: 'application',
@@ -180,7 +192,7 @@ describe('computePrincipalsRecordsPermissions', () => {
       computeForPrincipals({
         mainPrincipal: {
           type: 'role',
-          roleId: 'default-role-id',
+          roleIds: ['default-role-id'],
         },
         limitingPrincipal: {
           type: 'agent',
@@ -205,7 +217,7 @@ describe('computePrincipalsRecordsPermissions', () => {
 
     const recordsPermissions = computePrincipalsRecordsPermissions({
       principals: {
-        mainPrincipal: { type: 'role', roleId: 'main-role-id' },
+        mainPrincipal: { type: 'role', roleIds: ['main-role-id'] },
         limitingPrincipal: {
           type: 'agent',
           agentId: 'agent-id',
@@ -275,7 +287,7 @@ describe('computePrincipalsRecordsPermissions', () => {
 
     const recordsPermissions = computePrincipalsRecordsPermissions({
       principals: {
-        mainPrincipal: { type: 'role', roleId: 'shared-role-id' },
+        mainPrincipal: { type: 'role', roleIds: ['shared-role-id'] },
         limitingPrincipal: {
           type: 'agent',
           agentId: 'agent-id',
@@ -304,7 +316,7 @@ describe('computePrincipalsRecordsPermissions', () => {
       computeForPrincipals({
         mainPrincipal: {
           type: 'role',
-          roleId: 'default-role-id',
+          roleIds: ['default-role-id'],
         },
         applicationPrincipal: {
           type: 'application',
@@ -318,7 +330,7 @@ describe('computePrincipalsRecordsPermissions', () => {
   it('should deny when one of the intersected roles is missing from the cache', () => {
     expect(
       computeForPrincipals({
-        mainPrincipal: { type: 'role', roleId: 'agent-role-id' },
+        mainPrincipal: { type: 'role', roleIds: ['agent-role-id'] },
         limitingPrincipal: {
           type: 'agent',
           agentId: 'agent-id',
@@ -339,7 +351,7 @@ describe('computePrincipalsRecordsPermissions', () => {
         mainPrincipal: {
           type: 'apiKey',
           apiKeyId: 'api-key-id',
-          roleId: 'missing-role-id',
+          roleIds: ['missing-role-id'],
         },
         applicationPrincipal: { type: 'customApplication' },
       }),
@@ -391,13 +403,16 @@ describe('computePrincipalsRecordsPermissions', () => {
         byId: {
           'application-id': {
             id: 'application-id',
-            defaultRoleId: 'default-role-id',
+            requestedRoleId: 'default-role-id',
             sourceType: ApplicationRegistrationSourceType.LOCAL,
             deletedAt: null,
           },
         },
       }),
       flatRoleTargetByAgentIdMaps: { 'agent-id': { roleId: 'agent-role-id' } },
+      flatRoleTargetByApplicationIdMaps: {
+        'application-id': { roleId: 'default-role-id' },
+      },
     };
 
     expect(
@@ -431,10 +446,12 @@ describe('computePrincipalsRecordsPermissions', () => {
       sourceType = ApplicationRegistrationSourceType.LOCAL,
       applicationRoleId = null,
       memberRoleId = 'default-role-id',
+      hasGrantRole = true,
     }: {
       sourceType?: ApplicationRegistrationSourceType;
       applicationRoleId?: string | null;
       memberRoleId?: string | null;
+      hasGrantRole?: boolean;
     }) =>
       computeForAuthContext({
         authContext: buildMemberAuthContext({
@@ -446,18 +463,22 @@ describe('computePrincipalsRecordsPermissions', () => {
             byId: {
               'application-id': {
                 id: 'application-id',
-                defaultRoleId: applicationRoleId,
+                requestedRoleId: applicationRoleId,
                 sourceType,
                 deletedAt: null,
               },
             },
           }),
+          flatRoleTargetByApplicationIdMaps:
+            hasGrantRole && isDefined(applicationRoleId)
+              ? { 'application-id': { roleId: applicationRoleId } }
+              : {},
           flatWorkspaceMemberMaps: {
             byId: { 'workspace-member-id': { userId: 'user-id' } },
             userWorkspaceIdByUserId: { 'user-id': 'user-workspace-id' },
           },
           userWorkspaceRoleMap: isDefined(memberRoleId)
-            ? { 'user-workspace-id': memberRoleId }
+            ? { 'user-workspace-id': [memberRoleId] }
             : {},
         },
       });
@@ -483,6 +504,15 @@ describe('computePrincipalsRecordsPermissions', () => {
       expect(computeForMemberThroughApplication({})).toEqual(
         NO_ROLE_RECORDS_PERMISSIONS,
       );
+    });
+
+    it('should deny an installed application whose grant is missing rather than use its requested role', () => {
+      expect(
+        computeForMemberThroughApplication({
+          applicationRoleId: 'agent-role-id',
+          hasGrantRole: false,
+        }),
+      ).toEqual(NO_ROLE_RECORDS_PERMISSIONS);
     });
 
     it('should fall back to the member role for an OAuth-only application', () => {
@@ -541,13 +571,13 @@ const flatApplicationMaps: PermissionsPrincipalsRoleMaps['flatApplicationMaps'] 
     byId: {
       'owning-application-id': {
         id: 'owning-application-id',
-        defaultRoleId: 'owning-application-role-id',
+        requestedRoleId: 'owning-application-role-id',
         sourceType: ApplicationRegistrationSourceType.LOCAL,
         deletedAt: null,
       },
       'other-application-id': {
         id: 'other-application-id',
-        defaultRoleId: 'other-application-role-id',
+        requestedRoleId: 'other-application-role-id',
         sourceType: ApplicationRegistrationSourceType.LOCAL,
         deletedAt: null,
       },
@@ -577,7 +607,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'application',
           applicationId: 'owning-application-id',
-          roleId: 'owning-application-role-id',
+          roleIds: ['owning-application-role-id'],
         },
         applicationPrincipal: {
           type: 'application',
@@ -593,7 +623,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'application',
           applicationId: 'other-application-id',
-          roleId: 'other-application-role-id',
+          roleIds: ['other-application-role-id'],
         },
         applicationPrincipal: {
           type: 'application',
@@ -609,7 +639,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'workspaceMember',
           workspaceMemberId: 'member-id',
-          roleId: 'user-role-id',
+          roleIds: ['user-role-id'],
         },
         applicationPrincipal: { type: 'customApplication' },
       },
@@ -621,7 +651,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'workspaceMember',
           workspaceMemberId: 'member-id',
-          roleId: 'user-role-id',
+          roleIds: ['user-role-id'],
         },
         applicationPrincipal: {
           type: 'application',
@@ -637,7 +667,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'workspaceMember',
           workspaceMemberId: 'member-id',
-          roleId: 'owning-application-role-id',
+          roleIds: ['owning-application-role-id'],
         },
         applicationPrincipal: { type: 'customApplication' },
       },
@@ -649,7 +679,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'apiKey',
           apiKeyId: 'api-key-id',
-          roleId: 'owning-application-role-id',
+          roleIds: ['owning-application-role-id'],
         },
         applicationPrincipal: { type: 'customApplication' },
       },
@@ -661,7 +691,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'agent',
           agentId: 'agent-id',
-          roleId: 'owning-application-role-id',
+          roleIds: ['owning-application-role-id'],
         },
         applicationPrincipal: { type: 'customApplication' },
       },
@@ -673,7 +703,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'workspaceMember',
           workspaceMemberId: 'member-id',
-          roleId: 'owning-application-role-id',
+          roleIds: ['owning-application-role-id'],
         },
         applicationPrincipal: {
           type: 'application',
@@ -726,7 +756,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
             userWorkspaceIdByUserId: { 'user-id': 'user-workspace-id' },
           },
           userWorkspaceRoleMap: {
-            'user-workspace-id': 'owning-application-role-id',
+            'user-workspace-id': ['owning-application-role-id'],
           },
         },
       });
@@ -826,7 +856,7 @@ describe('computePrincipalsRecordsPermissions disabled actions', () => {
         mainPrincipal: {
           type: 'workspaceMember',
           workspaceMemberId: 'member-id',
-          roleId: 'user-role-id',
+          roleIds: ['user-role-id'],
         },
         applicationPrincipal: { type: 'customApplication' },
       },
@@ -895,7 +925,7 @@ describe('computePrincipalsRecordsPermissions with a scope', () => {
     }),
   };
 
-  const compute = ({
+  const computeRecordsPermissions = ({
     apiKeyId = 'api-key-id',
     scopeObjectPermissions,
     hasScope = true,
@@ -930,9 +960,14 @@ describe('computePrincipalsRecordsPermissions with a scope', () => {
           rolesPermissions: rolesPermissionsWithPredicate,
           flatObjectMetadataMaps,
           flatFieldMetadataMaps,
-        }).objects[INVOICE_ID]
+        })
       : undefined;
   };
+
+  const compute = (
+    args: Parameters<typeof computeRecordsPermissions>[0],
+  ): ObjectRecordsPermissions | undefined =>
+    computeRecordsPermissions(args)?.objects[INVOICE_ID];
 
   it('narrows the roles to what the scope allows', () => {
     const invoicePermissions = compute({
@@ -998,6 +1033,22 @@ describe('computePrincipalsRecordsPermissions with a scope', () => {
     ).toEqual([[USER_PREDICATE]]);
   });
 
+  it("keeps the roles' row-level predicates on a field the scope denies writing", () => {
+    const invoicePermissions = compute({
+      scopeObjectPermissions: {
+        ...FULL_ACCESS,
+        unreadableFields: [],
+        uneditableFields: [AMOUNT_FIELD_ID],
+      },
+    });
+
+    expect(
+      invoicePermissions?.rowLevelRecordsPermissions?.map(
+        ({ predicates }) => predicates,
+      ),
+    ).toEqual([[USER_PREDICATE]]);
+  });
+
   it('adds the field restrictions of the scope', () => {
     const invoicePermissions = compute({
       scopeObjectPermissions: {
@@ -1014,16 +1065,13 @@ describe('computePrincipalsRecordsPermissions with a scope', () => {
   describe('inserting a record that sets the predicate field', () => {
     // the user role cannot update amount (a disabled action), which its own predicate exempts on insert
     const insertAmount = (
-      invoicePermissions: ObjectRecordsPermissions | undefined,
+      recordsPermissions: RoleRecordsPermissions | undefined,
     ) =>
       validateOperationIsPermittedOrThrow({
         entityName: 'invoice',
         operationType: 'create',
-        recordsPermissions: buildRoleRecordsPermissions(
-          isDefined(invoicePermissions)
-            ? { [INVOICE_ID]: invoicePermissions }
-            : {},
-        ),
+        recordsPermissions:
+          recordsPermissions ?? buildRoleRecordsPermissions({}),
         flatObjectMetadataMaps,
         flatFieldMetadataMaps,
         objectIdByNameSingular: { invoice: INVOICE_ID },
@@ -1032,23 +1080,25 @@ describe('computePrincipalsRecordsPermissions with a scope', () => {
       });
 
     it('is allowed without a scope', () => {
-      expect(() => insertAmount(compute({ hasScope: false }))).not.toThrow();
+      expect(() =>
+        insertAmount(computeRecordsPermissions({ hasScope: false })),
+      ).not.toThrow();
     });
 
     it('is allowed when the scope does not restrict the field', () => {
       expect(() =>
         insertAmount(
-          compute({
+          computeRecordsPermissions({
             scopeObjectPermissions: FULL_ACCESS,
           }),
         ),
       ).not.toThrow();
     });
 
-    it('is refused when the scope denies writing the field', () => {
+    it('is allowed when the scope denies writing the field, as the predicate still bounds the value', () => {
       expect(() =>
         insertAmount(
-          compute({
+          computeRecordsPermissions({
             scopeObjectPermissions: {
               ...FULL_ACCESS,
               unreadableFields: [],
@@ -1056,7 +1106,7 @@ describe('computePrincipalsRecordsPermissions with a scope', () => {
             },
           }),
         ),
-      ).toThrow('no permission to write field "amount" on "invoice"');
+      ).not.toThrow();
     });
   });
 

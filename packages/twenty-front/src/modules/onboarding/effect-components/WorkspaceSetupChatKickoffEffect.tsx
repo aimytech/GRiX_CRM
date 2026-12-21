@@ -1,16 +1,12 @@
-import { useApplyAiChatThreadUpdate } from '@/ai/hooks/useApplyAiChatThreadUpdate';
-import { useRefreshAiChatThreadPermissions } from '@/ai/hooks/useRefreshAiChatThreadPermissions';
+import { useAiChatInstanceOrThrow } from '@/ai-chat/hooks/useAiChatInstanceOrThrow';
+import { useAdoptServerStartedAiChatThread } from '@/inbox/hooks/useAdoptServerStartedAiChatThread';
 import { useMutation } from '@apollo/client/react';
 import { useStore } from 'jotai';
 import { useEffect, useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 
-import { aiChatIsAwaitingFirstChunkFamilyState } from '@/ai/states/aiChatIsAwaitingFirstChunkFamilyState';
-import { currentAiChatThreadState } from '@/ai/states/currentAiChatThreadState';
-import { hasInitializedAiChatThreadsState } from '@/ai/states/hasInitializedAiChatThreadsState';
-import { skipMessagesSkeletonUntilLoadedState } from '@/ai/states/skipMessagesSkeletonUntilLoadedState';
 import { WORKSPACE_SETUP_CHAT_ENRICHMENT_MAX_WAIT_MS } from '@/onboarding/constants/WorkspaceSetupChatEnrichmentMaxWaitMs';
-import { shouldOpenAiChatAfterOnboardingState } from '@/onboarding/states/shouldOpenAiChatAfterOnboardingState';
+import { isWorkspaceSetupChatActiveState } from '@/ai-chat/states/isWorkspaceSetupChatActiveState';
 import { companyEnrichmentState } from '@/onboarding/states/companyEnrichmentState';
 import { hasRequestedWorkspaceSetupChatState } from '@/onboarding/states/hasRequestedWorkspaceSetupChatState';
 import { isCompanyEnrichmentFetchInFlightState } from '@/onboarding/states/isCompanyEnrichmentFetchInFlightState';
@@ -26,9 +22,9 @@ export const WorkspaceSetupChatKickoffEffect = () => {
     StartWorkspaceSetupChatDocument,
   );
   const store = useStore();
-  const { refreshAiChatThreadPermissions } =
-    useRefreshAiChatThreadPermissions();
-  const { addAiChatThread } = useApplyAiChatThreadUpdate();
+  const { onThreadChange } = useAiChatInstanceOrThrow();
+  const { adoptServerStartedAiChatThread } =
+    useAdoptServerStartedAiChatThread();
   const isCompanyEnrichmentFetchInFlight = useAtomStateValue(
     isCompanyEnrichmentFetchInFlightState,
   );
@@ -82,31 +78,17 @@ export const WorkspaceSetupChatKickoffEffect = () => {
           return;
         }
 
-        if (!store.get(shouldOpenAiChatAfterOnboardingState.atom)) {
+        if (!store.get(isWorkspaceSetupChatActiveState.atom)) {
           return;
         }
 
-        addAiChatThread({
-          id: thread.id,
-          title: thread.title ?? null,
-          createdAt: thread.createdAt,
-          updatedAt: thread.updatedAt,
-          deletedAt: null,
+        adoptServerStartedAiChatThread({
+          thread,
+          isFirstTurnStarted:
+            result.outcome === WorkspaceSetupChatOutcome.STARTED,
         });
-        void refreshAiChatThreadPermissions([thread.id]);
 
-        if (result.outcome === WorkspaceSetupChatOutcome.STARTED) {
-          store.set(
-            aiChatIsAwaitingFirstChunkFamilyState.atomFamily({
-              threadId: thread.id,
-            }),
-            true,
-          );
-        }
-
-        store.set(hasInitializedAiChatThreadsState.atom, true);
-        store.set(skipMessagesSkeletonUntilLoadedState.atom, true);
-        store.set(currentAiChatThreadState.atom, thread.id);
+        onThreadChange(thread.id);
       } catch {
         store.set(hasRequestedWorkspaceSetupChatState.atom, false);
 
@@ -117,9 +99,9 @@ export const WorkspaceSetupChatKickoffEffect = () => {
     void startWorkspaceSetupChat();
   }, [
     startWorkspaceSetupChatMutation,
-    refreshAiChatThreadPermissions,
+    adoptServerStartedAiChatThread,
     store,
-    addAiChatThread,
+    onThreadChange,
     isCompanyEnrichmentFetchInFlight,
     hasWaitedForCompanyEnrichment,
   ]);
