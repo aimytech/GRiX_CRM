@@ -17,12 +17,13 @@ import {
 } from 'src/engine/metadata-modules/ai/ai.exception';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
-const deleteAgentInputSchema = z.object({
+const deleteAgentInputSchema = z.strictObject({
   id: z.uuid().describe('Id of the agent to delete'),
 });
 
 @DefineTool({
   name: 'delete_agent',
+  isDestructive: true,
   category: ToolCategory.AGENT,
   accessPolicy: {
     ...AGENT_WRITE_ACCESS_POLICY,
@@ -69,10 +70,11 @@ export class DeleteAgentTool extends BaseTool<typeof deleteAgentInputSchema> {
       );
     }
 
-    const agent = await this.agentService.deleteOneAgent(
-      input.id,
-      context.workspaceId,
-    );
+    const agent = await this.agentService.deleteOneAgent({
+      id: input.id,
+      workspaceId: context.workspaceId,
+      authContext: context.authContext,
+    });
 
     return {
       success: true,

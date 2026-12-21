@@ -1,24 +1,23 @@
 import { useApolloClient } from '@apollo/client/react';
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
-import { computeAgentChatThreadPresetFilterGqlFilter } from 'twenty-shared/ai';
+import { computeInboxThreadPresetFilterGqlFilter } from 'twenty-shared/ai';
 import { isDefined, isNonEmptyArray, isValidUuid } from 'twenty-shared/utils';
 
 import { INBOX_CHANNEL_THREAD_LIST_PAGE_SIZE } from '@/inbox/constants/InboxChannelThreadListPageSize';
 import { INBOX_RECENT_THREAD_LIST_SOURCE } from '@/inbox/constants/InboxRecentThreadListSource';
-import { useAddAiChatThreadParticipants } from '@/ai/hooks/useAddAiChatThreadParticipants';
-import { useCaptureAiChatSession } from '@/ai/hooks/useCaptureAiChatSession';
-import { useFetchAiChatThreadsPage } from '@/ai/hooks/useFetchAiChatThreadsPage';
-import { useRefreshAiChatThreadPermissions } from '@/ai/hooks/useRefreshAiChatThreadPermissions';
+import { useAddAiChatThreadParticipants } from '@/ai-chat/threads/hooks/useAddAiChatThreadParticipants';
+import { useCaptureInboxSession } from '@/inbox/hooks/useCaptureInboxSession';
+import { useFetchAiChatThreadsPage } from '@/ai-chat/threads/hooks/useFetchAiChatThreadsPage';
+import { useRefreshAiChatThreadPermissions } from '@/ai-chat/threads/hooks/useRefreshAiChatThreadPermissions';
 import { inboxThreadListFamilyState } from '@/inbox/states/inboxThreadListFamilyState';
 import { inboxThreadListLoadCountFamilyState } from '@/inbox/states/inboxThreadListLoadCountFamilyState';
-import { currentAiChatThreadState } from '@/ai/states/currentAiChatThreadState';
-import { inboxFavoriteThreadsSelector } from '@/inbox/states/selectors/inboxFavoriteThreadsSelector';
-import { aiChatThreadRecordFamilySelector } from '@/ai/states/selectors/aiChatThreadRecordFamilySelector';
+import { getCurrentAiChatPageThreadId } from '@/ai-chat/utils/getCurrentAiChatPageThreadId';
+import { aiChatThreadRecordFamilySelector } from '@/ai-chat/threads/states/selectors/aiChatThreadRecordFamilySelector';
 import { type InboxThreadListSource } from '@/inbox/types/InboxThreadListSource';
-import { type AiChatThreadRecord } from '@/ai/types/AiChatThreadRecord';
+import { type AiChatThreadRecord } from '@/ai-chat/threads/types/AiChatThreadRecord';
 import { getInboxThreadListSourceKey } from '@/inbox/utils/getInboxThreadListSourceKey';
-import { mergeLoadedAiChatThread } from '@/ai/utils/mergeLoadedAiChatThread';
+import { mergeLoadedAiChatThread } from '@/ai-chat/threads/utils/mergeLoadedAiChatThread';
 import { mergeInboxThreadListIds } from '@/inbox/utils/mergeInboxThreadListIds';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { useUpsertRecordsInStore } from '@/object-record/record-store/hooks/useUpsertRecordsInStore';
@@ -47,7 +46,7 @@ export const useLoadInboxThreadList = () => {
     useRefreshAiChatThreadPermissions();
   const { addAiChatThreadParticipants } = useAddAiChatThreadParticipants();
   const { upsertRecordsInStore } = useUpsertRecordsInStore();
-  const { captureAiChatSession } = useCaptureAiChatSession();
+  const { captureInboxSession } = useCaptureInboxSession();
 
   const fetchThreadsByIds = useCallback(
     async (
@@ -61,8 +60,9 @@ export const useLoadInboxThreadList = () => {
       }
 
       let lastCursor: string | null = null;
+      let hasNextPage = true;
 
-      do {
+      while (hasNextPage) {
         const page = await fetchAiChatThreadsPage({
           lastCursor,
           threadIdFilter: { id: { in: threadIds } },
@@ -74,8 +74,9 @@ export const useLoadInboxThreadList = () => {
 
         threads.push(...page.threads);
         participants.push(...page.participants);
-        lastCursor = page.hasNextPage ? page.endCursor : null;
-      } while (isDefined(lastCursor));
+        lastCursor = page.endCursor;
+        hasNextPage = page.hasNextPage && isDefined(lastCursor);
+      }
 
       return { threads, participants };
     },
@@ -151,7 +152,7 @@ export const useLoadInboxThreadList = () => {
             ? {
                 and: [
                   { deletedAt: { is: 'NULL' } },
-                  computeAgentChatThreadPresetFilterGqlFilter({
+                  computeInboxThreadPresetFilterGqlFilter({
                     presetFilter: source.presetFilter,
                     workspaceMemberId,
                   }),
@@ -192,7 +193,7 @@ export const useLoadInboxThreadList = () => {
         return undefined;
       }
 
-      const { isSameSession } = captureAiChatSession();
+      const { isSameSession } = captureInboxSession();
       const loadCount = store.get(loadCountAtom) + (isFetchMore ? 0 : 1);
 
       store.set(loadCountAtom, loadCount);
@@ -207,29 +208,10 @@ export const useLoadInboxThreadList = () => {
         return undefined;
       }
 
-      const unlistedFavoritesPage =
-        source.type === 'recent' && !isFetchMore
-          ? await fetchThreadsByIds(
-              store
-                .get(inboxFavoriteThreadsSelector.atom)
-                .filter(
-                  ({ id, conversationType }) =>
-                    !isDefined(conversationType) &&
-                    !page.threadIds.includes(id),
-                )
-                .map(({ id }) => id),
-            )
-          : { threads: [], participants: [] };
-
-      if (!isDefined(unlistedFavoritesPage) || !isSameSession()) {
-        return undefined;
-      }
-
-      const selectedThreadId = store.get(currentAiChatThreadState.atom);
+      const selectedThreadId = getCurrentAiChatPageThreadId(store);
 
       await refreshAiChatThreadPermissions([
         ...page.threadIds,
-        ...unlistedFavoritesPage.threads.map(({ id }) => id),
         ...(isDefined(selectedThreadId) && isValidUuid(selectedThreadId)
           ? [selectedThreadId]
           : []),
@@ -246,22 +228,16 @@ export const useLoadInboxThreadList = () => {
       }
 
       upsertRecordsInStore({
-        partialRecords: [...page.threads, ...unlistedFavoritesPage.threads].map(
-          (loadedThread) =>
-            mergeLoadedAiChatThread({
-              loadedThread,
-              storedThread: store.get(
-                aiChatThreadRecordFamilySelector.selectorFamily(
-                  loadedThread.id,
-                ),
-              ),
-            }),
+        partialRecords: page.threads.map((loadedThread) =>
+          mergeLoadedAiChatThread({
+            loadedThread,
+            storedThread: store.get(
+              aiChatThreadRecordFamilySelector.selectorFamily(loadedThread.id),
+            ),
+          }),
         ),
       });
-      addAiChatThreadParticipants([
-        ...page.participants,
-        ...unlistedFavoritesPage.participants,
-      ]);
+      addAiChatThreadParticipants(page.participants);
 
       const lastPageThreadId = page.threadIds.at(-1);
       const lastPageThread = isDefined(lastPageThreadId)
@@ -289,9 +265,8 @@ export const useLoadInboxThreadList = () => {
     },
     [
       addAiChatThreadParticipants,
-      captureAiChatSession,
+      captureInboxSession,
       fetchListPage,
-      fetchThreadsByIds,
       refreshAiChatThreadPermissions,
       store,
       upsertRecordsInStore,

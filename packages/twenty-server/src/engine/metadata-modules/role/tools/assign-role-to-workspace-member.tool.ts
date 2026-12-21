@@ -8,7 +8,7 @@ import { type ToolOutput } from 'src/engine/core-modules/tool/types/tool-output.
 import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
 import { ROLE_ASSIGNMENT_ACCESS_POLICY } from 'src/engine/metadata-modules/role/constants/role-assignment-access-policy.constant';
 
-const assignRoleToWorkspaceMemberInputSchema = z.object({
+const assignRoleToWorkspaceMemberInputSchema = z.strictObject({
   workspaceMemberId: z
     .uuid()
     .describe('Id of the workspace member to assign the role to'),
@@ -17,6 +17,7 @@ const assignRoleToWorkspaceMemberInputSchema = z.object({
 
 @DefineTool({
   name: 'assign_role_to_workspace_member',
+  isDestructive: true,
   category: ToolCategory.ROLE,
   accessPolicy: ROLE_ASSIGNMENT_ACCESS_POLICY,
   description: `Assign a role to a workspace member, replacing their current role.

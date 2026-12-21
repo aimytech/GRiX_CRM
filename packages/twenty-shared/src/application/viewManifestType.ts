@@ -1,14 +1,15 @@
 import { type SyncableEntityOptions } from '@/application/syncableEntityOptionsType';
 import {
   type AggregateOperations,
+  type UniversalViewFieldRelationScope,
   type ViewCalendarLayout,
   type ViewFilterGroupLogicalOperator,
   type ViewFilterOperand,
   type ViewKey,
   type ViewOpenRecordIn,
+  type ViewPresetFilter,
   type ViewSortDirection,
   type ViewType,
-  type ViewVisibility,
 } from '@/types';
 
 export type ViewManifestFilterValue =
@@ -26,6 +27,9 @@ export type ViewFieldManifest = SyncableEntityOptions & {
   aggregateOperation?: AggregateOperations;
   viewFieldGroupUniversalIdentifier?: string;
   isCanonical?: boolean;
+  relationTargetFieldMetadataUniversalIdentifier?: string;
+  relationScope?: UniversalViewFieldRelationScope;
+  label?: string;
 };
 
 export type StandaloneViewFieldManifest = ViewFieldManifest & {
@@ -58,12 +62,14 @@ export type ViewFieldGroupManifest = SyncableEntityOptions & {
   name?: string;
   position: number;
   isVisible?: boolean;
+  isCollapsedByDefault?: boolean;
 };
 
 export type ViewSortManifest = SyncableEntityOptions & {
   fieldMetadataUniversalIdentifier: string;
   direction: ViewSortDirection;
   subFieldName?: string;
+  relationTargetFieldMetadataUniversalIdentifier?: string;
 };
 
 export type ViewManifest = SyncableEntityOptions & {
@@ -80,11 +86,11 @@ export type ViewManifest = SyncableEntityOptions & {
   icon?: string;
   position?: number;
   isCompact?: boolean;
-  visibility?: ViewVisibility;
   openRecordIn?: ViewOpenRecordIn;
   mainGroupByFieldMetadataUniversalIdentifier?: string;
   shouldHideEmptyGroups?: boolean;
   shouldDisplayGroupsAsTabs?: boolean;
+  presetFilter?: ViewPresetFilter;
   groupLoadLimit?: number;
   anyFieldFilterValue?: string | null;
   kanbanColumnWidth?: number | null;
@@ -93,6 +99,7 @@ export type ViewManifest = SyncableEntityOptions & {
   calendarLayout?: ViewCalendarLayout;
   calendarFieldMetadataUniversalIdentifier?: string;
   calendarEndFieldMetadataUniversalIdentifier?: string;
+  listPinnedFieldMetadataUniversalIdentifier?: string;
   fields?: ViewFieldManifest[];
   filters?: ViewFilterManifest[];
   filterGroups?: ViewFilterGroupManifest[];

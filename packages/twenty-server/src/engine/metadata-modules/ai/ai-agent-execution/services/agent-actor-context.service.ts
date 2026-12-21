@@ -40,9 +40,9 @@ export type UserContext = {
 
 export type AgentActorContext = {
   actorMetadata: ActorMetadata;
-  roleId: string;
   userId: string;
   userWorkspaceId: string;
+  workspaceMemberId: string;
   userContext: UserContext;
 };
 
@@ -134,12 +134,6 @@ export class AgentActorContextService {
       );
     }
 
-    const roleId =
-      await this.rolePermissionsService.findUserWorkspaceRoleIdOrThrow({
-        userWorkspaceId,
-        workspaceId,
-      });
-
     const actorMetadata = buildCreatedByFromFullNameMetadata({
       fullNameMetadata: workspaceMember.name,
       workspaceMemberId: workspaceMember.id,
@@ -156,9 +150,9 @@ export class AgentActorContextService {
 
     return {
       actorMetadata,
-      roleId,
       userId: userWorkspace.userId,
       userWorkspaceId,
+      workspaceMemberId: workspaceMember.id,
       userContext,
     };
   }
@@ -196,7 +190,7 @@ export class AgentActorContextService {
       );
     }
 
-    const roleId = await this.resolveRoleIdOrThrow({
+    const roleIds = await this.resolveRoleIdsOrThrow({
       userWorkspaceId: userWorkspace.id,
       workspaceId,
       workspaceMemberId,
@@ -216,11 +210,11 @@ export class AgentActorContextService {
         workspaceMember,
         userSessionVariant: 'standard',
       }),
-      roleId,
+      roleIds,
     };
   }
 
-  private async resolveRoleIdOrThrow({
+  private async resolveRoleIdsOrThrow({
     userWorkspaceId,
     workspaceId,
     workspaceMemberId,
@@ -228,9 +222,9 @@ export class AgentActorContextService {
     userWorkspaceId: string;
     workspaceId: string;
     workspaceMemberId: string;
-  }): Promise<string> {
+  }): Promise<string[]> {
     try {
-      return await this.rolePermissionsService.findUserWorkspaceRoleIdOrThrow({
+      return await this.rolePermissionsService.findUserWorkspaceRoleIdsOrThrow({
         userWorkspaceId,
         workspaceId,
       });

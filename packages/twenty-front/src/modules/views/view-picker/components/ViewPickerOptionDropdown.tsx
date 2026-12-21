@@ -13,7 +13,7 @@ import { viewPickerReferenceViewIdComponentState } from '@/views/view-picker/sta
 import { useLingui } from '@lingui/react/macro';
 import { NavigationMenuItemType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { v4 as uuidv4 } from 'uuid';
+import { v7 } from 'uuid';
 import {
   IconHeart,
   IconHeartOff,
@@ -22,10 +22,7 @@ import {
   IconTrash,
 } from 'twenty-ui/icon';
 import { useIcons } from 'twenty-ui/icon/provider';
-import {
-  PermissionFlagType,
-  ViewVisibility,
-} from '~/generated-metadata/graphql';
+import { PermissionFlagType } from '~/generated-metadata/graphql';
 
 type ViewPickerOptionDropdownProps = {
   isIndexView: boolean;
@@ -35,7 +32,7 @@ type ViewPickerOptionDropdownProps = {
     | 'id'
     | 'name'
     | 'icon'
-    | 'visibility'
+    | 'isPrivate'
     | 'createdByUserWorkspaceId'
     | 'applicationId'
   >;
@@ -69,8 +66,7 @@ export const ViewPickerOptionDropdown = ({
   const { deleteManyNavigationMenuItems } = useDeleteManyNavigationMenuItems();
 
   // Users without VIEWS permission can only edit unlisted views (which are always their own, filtered by backend)
-  const canEditView =
-    hasViewsPermission || view.visibility === ViewVisibility.UNLISTED;
+  const canEditView = hasViewsPermission || view.isPrivate;
 
   const currentNavigationMenuItem = navigationMenuItems.find(
     (item) =>
@@ -92,7 +88,7 @@ export const ViewPickerOptionDropdown = ({
 
     createManyNavigationMenuItems([
       {
-        id: uuidv4(),
+        id: v7(),
         type: NavigationMenuItemType.VIEW,
         viewId: view.id,
         userWorkspaceId: currentUserWorkspaceId,

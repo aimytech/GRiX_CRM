@@ -27,6 +27,7 @@ export type AnswerToolCallResult = {
 
 export enum CalendarChannelVisibility {
   METADATA = 'METADATA',
+  NONE = 'NONE',
   SHARE_EVERYTHING = 'SHARE_EVERYTHING'
 }
 
@@ -70,13 +71,12 @@ export type CoreWorkflowDto = {
   canChangeVisibility: Scalars['Boolean']['output'];
   createdAt: Scalars['String']['output'];
   id: Scalars['UUID']['output'];
+  isPrivate: Scalars['Boolean']['output'];
   isSystem: Scalars['Boolean']['output'];
   lastPublishedCoreWorkflowVersionId?: Maybe<Scalars['UUID']['output']>;
-  lastPublishedVersionId?: Maybe<Scalars['UUID']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   statuses: Array<CoreWorkflowStatus>;
   updatedAt: Scalars['String']['output'];
-  visibility: WorkflowVisibility;
   workspaceWorkflowId?: Maybe<Scalars['UUID']['output']>;
 };
 
@@ -127,6 +127,7 @@ export enum CoreWorkflowFilterOperand {
   IS = 'IS',
   IS_AFTER = 'IS_AFTER',
   IS_BEFORE = 'IS_BEFORE',
+  IS_BETWEEN = 'IS_BETWEEN',
   IS_EMPTY = 'IS_EMPTY',
   IS_IN_FUTURE = 'IS_IN_FUTURE',
   IS_IN_PAST = 'IS_IN_PAST',
@@ -187,7 +188,6 @@ export enum CoreWorkflowRunStatus {
   COMPLETED = 'COMPLETED',
   ENQUEUED = 'ENQUEUED',
   FAILED = 'FAILED',
-  NOT_STARTED = 'NOT_STARTED',
   RUNNING = 'RUNNING',
   STOPPED = 'STOPPED',
   STOPPING = 'STOPPING'
@@ -220,7 +220,6 @@ export type CoreWorkflowVersionDto = {
   trigger?: Maybe<Scalars['JSON']['output']>;
   updatedAt: Scalars['String']['output'];
   workspaceWorkflowId?: Maybe<Scalars['UUID']['output']>;
-  workspaceWorkflowVersionId?: Maybe<Scalars['UUID']['output']>;
 };
 
 export enum CoreWorkflowVersionStatus {
@@ -242,8 +241,8 @@ export type CoreWorkflowsWithCurrentVersionsInput = {
 };
 
 export type CreateCoreWorkflowInput = {
+  isPrivate?: InputMaybe<Scalars['Boolean']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
-  visibility?: InputMaybe<WorkflowVisibility>;
 };
 
 export type CreateCoreWorkflowVersionEdgeInput = {
@@ -453,6 +452,7 @@ export enum MessageChannelType {
 
 export enum MessageChannelVisibility {
   METADATA = 'METADATA',
+  NONE = 'NONE',
   SHARE_EVERYTHING = 'SHARE_EVERYTHING',
   SUBJECT = 'SUBJECT'
 }
@@ -485,11 +485,9 @@ export type Mutation = {
   testWorkflowCodeStep: LogicFunctionExecutionResult;
   updateCoreWorkflow?: Maybe<CoreWorkflowDto>;
   updateCoreWorkflowVersionPositions: Scalars['Boolean']['output'];
-  updateCoreWorkflowVersionStep: WorkflowAction;
+  updateCoreWorkflowVersionStep: WorkflowStep;
   updateCoreWorkflowVersionTrigger: WorkflowVersionTrigger;
-  /** @deprecated Use updateCoreWorkflow with a visibility instead */
-  updateCoreWorkflowVisibility?: Maybe<CoreWorkflowDto>;
-  updateWorkflowRunStep: WorkflowAction;
+  updateWorkflowRunStep: WorkflowStep;
 };
 
 
@@ -628,11 +626,6 @@ export type MutationUpdateCoreWorkflowVersionTriggerArgs = {
 };
 
 
-export type MutationUpdateCoreWorkflowVisibilityArgs = {
-  input: UpdateCoreWorkflowVisibilityInput;
-};
-
-
 export type MutationUpdateWorkflowRunStepArgs = {
   input: UpdateWorkflowRunStepInput;
 };
@@ -652,7 +645,6 @@ export type Query = {
   coreWorkflow?: Maybe<CoreWorkflowDto>;
   coreWorkflowById?: Maybe<CoreWorkflowDto>;
   coreWorkflowRunInsights?: Maybe<CoreWorkflowRunInsights>;
-  coreWorkflowVersion?: Maybe<CoreWorkflowVersionDto>;
   coreWorkflowVersionById?: Maybe<CoreWorkflowVersionDto>;
   coreWorkflowVersions: Array<CoreWorkflowVersionDto>;
   coreWorkflowVersionsByCoreWorkflowId: Array<CoreWorkflowVersionDto>;
@@ -698,11 +690,6 @@ export type QueryCoreWorkflowByIdArgs = {
 export type QueryCoreWorkflowRunInsightsArgs = {
   coreWorkflowId: Scalars['UUID']['input'];
   timeZone: Scalars['String']['input'];
-};
-
-
-export type QueryCoreWorkflowVersionArgs = {
-  workspaceWorkflowVersionId: Scalars['UUID']['input'];
 };
 
 
@@ -1061,8 +1048,8 @@ export type UuidFilter = {
 
 export type UpdateCoreWorkflowInput = {
   coreWorkflowId: Scalars['UUID']['input'];
+  isPrivate?: InputMaybe<Scalars['Boolean']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
-  visibility?: InputMaybe<WorkflowVisibility>;
 };
 
 export type UpdateCoreWorkflowVersionPositionsInput = {
@@ -1086,54 +1073,12 @@ export type UpdateCoreWorkflowVersionTriggerInput = {
   trigger: Scalars['JSON']['input'];
 };
 
-export type UpdateCoreWorkflowVisibilityInput = {
-  coreWorkflowId: Scalars['UUID']['input'];
-  visibility: WorkflowVisibility;
-};
-
 export type UpdateWorkflowRunStepInput = {
   /** Step to update in JSON format */
   step: Scalars['JSON']['input'];
   /** Workflow run ID */
   workflowRunId: Scalars['UUID']['input'];
 };
-
-export type WorkflowAction = {
-  __typename?: 'WorkflowAction';
-  id: Scalars['UUID']['output'];
-  name: Scalars['String']['output'];
-  nextStepIds?: Maybe<Array<Scalars['UUID']['output']>>;
-  position?: Maybe<WorkflowStepPosition>;
-  settings: Scalars['JSON']['output'];
-  type: WorkflowActionType;
-  valid: Scalars['Boolean']['output'];
-};
-
-export enum WorkflowActionType {
-  AI_AGENT = 'AI_AGENT',
-  CLASSIFY = 'CLASSIFY',
-  CODE = 'CODE',
-  CREATE_CALENDAR_EVENT = 'CREATE_CALENDAR_EVENT',
-  CREATE_RECORD = 'CREATE_RECORD',
-  DELAY = 'DELAY',
-  DELETE_RECORD = 'DELETE_RECORD',
-  DRAFT_EMAIL = 'DRAFT_EMAIL',
-  EMPTY = 'EMPTY',
-  FILTER = 'FILTER',
-  FIND_RECORDS = 'FIND_RECORDS',
-  FORM = 'FORM',
-  HTTP_REQUEST = 'HTTP_REQUEST',
-  IF_ELSE = 'IF_ELSE',
-  ITERATOR = 'ITERATOR',
-  LOGIC_FUNCTION = 'LOGIC_FUNCTION',
-  MCP_TOOL = 'MCP_TOOL',
-  PICK_RECORD = 'PICK_RECORD',
-  SEND_CHAT_MESSAGE = 'SEND_CHAT_MESSAGE',
-  SEND_EMAIL = 'SEND_EMAIL',
-  UPDATE_RECORD = 'UPDATE_RECORD',
-  UPSERT_RECORD = 'UPSERT_RECORD',
-  WAIT_FOR_EVENT = 'WAIT_FOR_EVENT'
-}
 
 export type WorkflowRun = {
   __typename?: 'WorkflowRun';
@@ -1146,16 +1091,14 @@ export enum WorkflowRunStatusEnum {
   COMPLETED = 'COMPLETED',
   ENQUEUED = 'ENQUEUED',
   FAILED = 'FAILED',
-  NOT_STARTED = 'NOT_STARTED',
   RUNNING = 'RUNNING',
   STOPPED = 'STOPPED',
   STOPPING = 'STOPPING'
 }
 
-export type WorkflowStepPosition = {
-  __typename?: 'WorkflowStepPosition';
-  x: Scalars['Float']['output'];
-  y: Scalars['Float']['output'];
+export type WorkflowStep = {
+  __typename?: 'WorkflowStep';
+  step: Scalars['JSON']['output'];
 };
 
 export type WorkflowStepPositionInput = {
@@ -1180,8 +1123,3 @@ export type WorkflowVersionTrigger = {
   __typename?: 'WorkflowVersionTrigger';
   trigger?: Maybe<Scalars['JSON']['output']>;
 };
-
-export enum WorkflowVisibility {
-  PRIVATE = 'PRIVATE',
-  WORKSPACE = 'WORKSPACE'
-}

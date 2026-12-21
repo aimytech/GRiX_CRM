@@ -8,15 +8,16 @@ import { type ToolOutput } from 'src/engine/core-modules/tool/types/tool-output.
 import { NAVIGATION_MENU_ITEM_WRITE_ACCESS_POLICY } from 'src/engine/metadata-modules/navigation-menu-item/constants/navigation-menu-item-write-access-policy.constant';
 import { NavigationMenuItemService } from 'src/engine/metadata-modules/navigation-menu-item/navigation-menu-item.service';
 
-const deleteNavigationMenuItemInputSchema = z.object({
+const deleteNavigationMenuItemInputSchema = z.strictObject({
   id: z.uuid().describe('Id of the navigation menu item to delete'),
 });
 
 @DefineTool({
   name: 'delete_navigation_menu_item',
+  isDestructive: true,
   category: ToolCategory.NAVIGATION_MENU_ITEM,
   accessPolicy: NAVIGATION_MENU_ITEM_WRITE_ACCESS_POLICY,
-  description: `Delete a navigation menu item. Deleting a folder also deletes everything inside it.`,
+  description: `Delete a navigation menu item. Deleting a tab, a section or a folder also deletes everything inside it.`,
 })
 export class DeleteNavigationMenuItemTool extends BaseTool<
   typeof deleteNavigationMenuItemInputSchema

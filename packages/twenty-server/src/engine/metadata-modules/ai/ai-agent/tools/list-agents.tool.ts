@@ -11,10 +11,11 @@ import { AgentService } from 'src/engine/metadata-modules/ai/ai-agent/agent.serv
 import { AGENT_READ_ACCESS_POLICY } from 'src/engine/metadata-modules/ai/ai-agent/constants/agent-read-access-policy.constant';
 import { toAgentSummary } from 'src/engine/metadata-modules/ai/ai-agent/tools/utils/to-agent-summary.util';
 
-const listAgentsInputSchema = z.object({});
+const listAgentsInputSchema = z.strictObject({});
 
 @DefineTool({
   name: 'list_agents',
+  isReadOnly: true,
   category: ToolCategory.AGENT,
   accessPolicy: {
     ...AGENT_READ_ACCESS_POLICY,
@@ -32,22 +33,27 @@ export class ListAgentsTool extends BaseTool<typeof listAgentsInputSchema> {
   async execute({
     context: { workspaceId, application, authContext },
   }: ToolExecuteArgs<typeof listAgentsInputSchema>): Promise<ToolOutput> {
-    const agents = await this.agentService.findManyAgents(workspaceId);
+    const agents = await this.agentService.findManyAgents({
+      workspaceId,
+    });
 
-    const listedAgents = agents
-      .filter(
-        (agent) =>
-          agent.isActive &&
-          !agent.isSystem &&
-          canCallerReachApplication({
-            callingApplication: application,
-            applicationId: agent.applicationId,
-            operation: 'read',
-            workspaceCustomApplicationId:
-              authContext?.workspace.workspaceCustomApplicationId,
-          }),
-      )
-      .map(toAgentSummary);
+    const listedAgents = (
+      await this.agentService.toAgentDtos({
+        flatAgentsWithRoleId: agents.filter(
+          (agent) =>
+            agent.isActive &&
+            !agent.isSystem &&
+            canCallerReachApplication({
+              callingApplication: application,
+              applicationId: agent.applicationId,
+              operation: 'read',
+              workspaceCustomApplicationId:
+                authContext?.workspace.workspaceCustomApplicationId,
+            }),
+        ),
+        workspaceId,
+      })
+    ).map(toAgentSummary);
 
     return {
       success: true,

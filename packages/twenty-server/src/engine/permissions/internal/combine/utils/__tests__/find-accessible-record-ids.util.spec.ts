@@ -23,7 +23,9 @@ import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissio
 import { resolveRlsRuleRecordFilter } from 'src/engine/permissions/internal/rls/utils/resolve-rls-rule-record-filter.util';
 import { type PrivateRecordState } from 'src/engine/permissions/internal/private-record/types/private-record-state.type';
 import { type RecordShareGrant } from 'src/engine/permissions/internal/record-share/types/record-share-grant.type';
-import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/constants/no-role-records-permissions.constant';
+import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/internal/constants/no-role-records-permissions.constant';
+import { withComputedRecordPermissions } from 'src/engine/permissions/internal/combine/utils/__tests__/utils/with-computed-record-permissions.util';
+import { withRlsWorkspaceMemberPredicates } from 'src/engine/permissions/internal/rls/utils/with-rls-workspace-member-predicates.util';
 
 jest.mock(
   'src/engine/permissions/internal/rls/utils/resolve-rls-rule-record-filter.util',
@@ -122,7 +124,7 @@ const accessThroughRlsRule: ObjectRecordsPermissions = {
 
 const rolePrincipals: PermissionsPrincipalsWithRolesContext = {
   workspaceId: 'workspace-id',
-  mainPrincipal: { type: 'role', roleId: MEMBER_ROLE_ID },
+  mainPrincipal: { type: 'role', roleIds: [MEMBER_ROLE_ID] },
   applicationPrincipal: { type: 'customApplication' },
 };
 
@@ -130,7 +132,7 @@ const memberPrincipals: PermissionsPrincipalsWithRolesContext = {
   ...rolePrincipals,
   mainPrincipal: {
     type: 'workspaceMember',
-    roleId: MEMBER_ROLE_ID,
+    roleIds: [MEMBER_ROLE_ID],
     workspaceMemberId: MEMBER_ID,
   },
   applicationPrincipal: { type: 'customApplication' },
@@ -140,7 +142,7 @@ const deniedPrincipals: PermissionsPrincipalsWithRolesContext = {
   ...memberPrincipals,
   mainPrincipal: {
     type: 'workspaceMember',
-    roleId: 'missing-role',
+    roleIds: ['missing-role'],
     workspaceMemberId: MEMBER_ID,
   },
   applicationPrincipal: { type: 'customApplication' },
@@ -180,31 +182,33 @@ const findGranted = ({
   featureFlagKeys?: FeatureFlagKey[];
   context?: RowAccessEvaluationContext;
 }) =>
-  findAccessibleRecordIds({
-    principals,
-    metadataMaps: {
-      flatFieldMetadataMaps,
-      flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
-      flatObjectMetadataMaps: createEmptyFlatEntityMaps(),
-      rolesPermissions: {
-        [MEMBER_ROLE_ID]: {
-          ...NO_ROLE_RECORDS_PERMISSIONS,
-          objects: {
-            [flatObjectMetadata.id]: isRoleRestrictedByRlsRule
-              ? accessThroughRlsRule
-              : fullAccess,
+  findAccessibleRecordIds(
+    withComputedRecordPermissions({
+      principals,
+      metadataMaps: withRlsWorkspaceMemberPredicates({
+        flatFieldMetadataMaps,
+        flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
+        flatObjectMetadataMaps: createEmptyFlatEntityMaps(),
+        rolesPermissions: {
+          [MEMBER_ROLE_ID]: {
+            ...NO_ROLE_RECORDS_PERMISSIONS,
+            objects: {
+              [flatObjectMetadata.id]: isRoleRestrictedByRlsRule
+                ? accessThroughRlsRule
+                : fullAccess,
+            },
           },
         },
-      },
-      featureFlagsMap: Object.fromEntries(
-        featureFlagKeys.map((featureFlagKey) => [featureFlagKey, true]),
-      ),
-    },
-    flatObjectMetadata,
-    operationType: 'read',
-    records,
-    context,
-  });
+        featureFlagsMap: Object.fromEntries(
+          featureFlagKeys.map((featureFlagKey) => [featureFlagKey, true]),
+        ),
+      }),
+      flatObjectMetadata,
+      operationType: 'read',
+      records,
+      context,
+    }),
+  );
 
 describe('findAccessibleRecordIds', () => {
   beforeEach(() => {

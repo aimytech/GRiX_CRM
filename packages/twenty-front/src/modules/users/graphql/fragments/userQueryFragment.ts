@@ -2,6 +2,7 @@ import {
   AVAILABLE_WORKSPACE_FOR_AUTH_FRAGMENT,
   AVAILABLE_WORKSPACES_FOR_AUTH_FRAGMENT,
 } from '@/auth/graphql/fragments/authFragments';
+import { INBOX_ATTENTION_PREFERENCES_FRAGMENT } from '@/settings/experience/graphql/fragments/inboxAttentionPreferencesFragment';
 import { ROLE_FRAGMENT } from '@/settings/roles/graphql/fragments/roleFragment';
 import { ROW_LEVEL_PERMISSION_PREDICATE_FRAGMENT } from '@/settings/roles/graphql/fragments/rowLevelPermissionPredicateFragment';
 import { ROW_LEVEL_PERMISSION_PREDICATE_GROUP_FRAGMENT } from '@/settings/roles/graphql/fragments/rowLevelPermissionPredicateGroupFragment';
@@ -22,12 +23,17 @@ export const USER_QUERY_FRAGMENT = gql`
     hasPassword
     canAccessFullAdminPanel
     canImpersonate
+    canDeleteUser
     supportUserHash
     onboardingStatus
     previousOnboardingStatus
     isWorkspaceCreator
     workspaceMember {
       ...WorkspaceMemberQueryFragment
+      roles {
+        id
+        universalIdentifier
+      }
     }
     workspaceMembers {
       ...PartialWorkspaceMemberQueryFragment
@@ -39,6 +45,10 @@ export const USER_QUERY_FRAGMENT = gql`
       id
       permissionFlags
       isImpersonating
+      isInboxNotificationPreviewEnabled
+      inboxAttentionPreferences {
+        ...InboxAttentionPreferencesFragment
+      }
       objectRecordsPermissions {
         objectMetadataId
         canCreateAllRecords
@@ -48,6 +58,7 @@ export const USER_QUERY_FRAGMENT = gql`
         canDestroyAllRecords
         unreadableFields
         uneditableFields
+        canReadSomeRecords
         rowLevelRecordsPermissions {
           ruleId
           canCreateRecords
@@ -75,6 +86,8 @@ export const USER_QUERY_FRAGMENT = gql`
       id
       displayName
       logo
+      accentColor
+      uiScale
       inviteHash
       allowImpersonation
       activationStatus
@@ -96,6 +109,7 @@ export const USER_QUERY_FRAGMENT = gql`
         id
       }
       installedApplications {
+        runHealthCheckOnUserPreferences
         id
         name
         description
@@ -121,6 +135,7 @@ export const USER_QUERY_FRAGMENT = gql`
       }
       billingCustomer {
         id
+        stripeCustomerEmail
         hasPaymentMethod
         userCreditsFallback
       }
@@ -174,6 +189,7 @@ export const USER_QUERY_FRAGMENT = gql`
   ${ROW_LEVEL_PERMISSION_PREDICATE_GROUP_FRAGMENT}
   ${WORKSPACE_URLS_FRAGMENT}
   ${ROLE_FRAGMENT}
+  ${INBOX_ATTENTION_PREFERENCES_FRAGMENT}
   ${AVAILABLE_WORKSPACES_FOR_AUTH_FRAGMENT}
   ${AVAILABLE_WORKSPACE_FOR_AUTH_FRAGMENT}
   ${CURRENT_BILLING_SUBSCRIPTION_FRAGMENT}

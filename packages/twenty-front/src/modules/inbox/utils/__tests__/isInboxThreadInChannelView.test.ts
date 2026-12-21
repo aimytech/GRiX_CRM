@@ -1,5 +1,5 @@
 import { type InboxChannelView } from '@/inbox/types/InboxChannelView';
-import { type AiChatThreadRecord } from '@/ai/types/AiChatThreadRecord';
+import { type AiChatThreadRecord } from '@/ai-chat/threads/types/AiChatThreadRecord';
 import { isInboxThreadInChannelView } from '@/inbox/utils/isInboxThreadInChannelView';
 import {
   AgentChatChannelAssignmentFilter,
@@ -17,7 +17,7 @@ const OPEN_CHANNEL_VIEW: InboxChannelView = {
 const buildThread = (
   thread: Partial<AiChatThreadRecord> = {},
 ): AiChatThreadRecord => ({
-  __typename: 'AgentChatThread',
+  __typename: 'InboxThread',
   id: 'thread-1',
   title: null,
   deletedAt: null,

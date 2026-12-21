@@ -6,6 +6,7 @@ import { useReorderVisibleRecordFields } from '@/object-record/record-field/hook
 import { useUpdateRecordField } from '@/object-record/record-field/hooks/useUpdateRecordField';
 import { useUpsertRecordField } from '@/object-record/record-field/hooks/useUpsertRecordField';
 import { currentRecordFieldsComponentState } from '@/object-record/record-field/states/currentRecordFieldsComponentState';
+import { findCanonicalRecordField } from '@/object-record/record-field/utils/findCanonicalRecordField';
 import { type RecordField } from '@/object-record/record-field/types/RecordField';
 import { type FieldMetadata } from '@/object-record/record-field/ui/types/FieldMetadata';
 import { recordIndexFieldDefinitionsState } from '@/object-record/record-index/states/recordIndexFieldDefinitionsState';
@@ -17,7 +18,7 @@ import { mapRecordFieldToViewField } from '@/views/utils/mapRecordFieldToViewFie
 import { produce } from 'immer';
 import { findByProperty, isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
-import { v4 } from 'uuid';
+import { v7 } from 'uuid';
 import { mapArrayToObject } from '~/utils/array/mapArrayToObject';
 import { sortByProperty } from '~/utils/array/sortByProperty';
 
@@ -153,20 +154,24 @@ export const useObjectOptionsForBoard = ({
       )[0].position;
 
       const shouldShowFieldMetadataItem =
-        updatedFieldDefinition.isVisible === true;
-      const corresponingRecordField = currentRecordFields.find(
-        (recordFieldToFind) =>
-          isDefined(updatedFieldDefinition.recordFieldId)
-            ? recordFieldToFind.id === updatedFieldDefinition.recordFieldId
-            : recordFieldToFind.fieldMetadataItemId ===
-              updatedFieldDefinition.fieldMetadataId,
-      );
+        updatedFieldDefinition.isVisible ?? false;
+      const corresponingRecordField = isDefined(
+        updatedFieldDefinition.recordFieldId,
+      )
+        ? currentRecordFields.find(
+            (recordFieldToFind) =>
+              recordFieldToFind.id === updatedFieldDefinition.recordFieldId,
+          )
+        : findCanonicalRecordField({
+            recordFields: currentRecordFields,
+            fieldMetadataItemId: updatedFieldDefinition.fieldMetadataId,
+          });
 
       const noExistingRecordField = !isDefined(corresponingRecordField);
 
       if (noExistingRecordField) {
         const recordFieldToUpsert: RecordField = {
-          id: v4(),
+          id: v7(),
           fieldMetadataItemId: updatedFieldDefinition.fieldMetadataId,
           size: 100,
           isVisible: shouldShowFieldMetadataItem,

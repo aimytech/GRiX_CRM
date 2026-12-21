@@ -2,28 +2,27 @@ import { createManyOperationFactory } from 'test/integration/graphql/utils/creat
 import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
 import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import { revokeObjectRecordsPermissions } from 'test/integration/metadata/suites/object-permission/utils/revoke-object-records-permissions.util';
-import { upsertRowLevelPermissionPredicates } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-predicates.util';
+import { upsertRowLevelPermissionRules } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-rules.util';
 import { createOneRole } from 'test/integration/metadata/suites/role/utils/create-one-role.util';
 import { deleteOneRole } from 'test/integration/metadata/suites/role/utils/delete-one-role.util';
 import { findOneRoleByLabel } from 'test/integration/metadata/suites/role/utils/find-one-role-by-label.util';
 import { updateWorkspaceMemberRole } from 'test/integration/metadata/suites/role/utils/update-workspace-member-role.util';
-import { updateFeatureFlag } from 'test/integration/metadata/suites/utils/update-feature-flag.util';
+import { recomputeRecordAccessGroupIdsOfAllObjectRecords } from 'test/integration/permissions/utils/recompute-record-access-group-ids-of-all-object-records.util';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
+import { restoreWorkspaceAccessGroups } from 'test/integration/permissions/utils/restore-workspace-access-groups.util';
+import { waitForAllJobsToFinish } from 'test/integration/utils/wait-for-all-jobs-to-finish.util';
 import {
-  FeatureFlagKey,
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
 import { v4 } from 'uuid';
 
 import { type AccessGroupSyncService } from 'src/engine/permissions/internal/access-group/services/access-group-sync.service';
-import { type RecordAccessGroupComputationService } from 'src/engine/permissions/internal/access-group/services/record-access-group-computation.service';
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 import { WORKSPACE_MEMBER_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev-seeder/data/constants/workspace-member-data-seeds.constant';
 import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
 
 const SCHEMA = `"${getWorkspaceSchemaName(SEED_APPLE_WORKSPACE_ID)}"`;
-const ACCESS_GROUP_TABLE = `${SCHEMA}."accessGroup"`;
 const PERSON_TABLE = `${SCHEMA}."person"`;
 const PARIS_PERSON_ID = v4();
 const LONDON_PERSON_ID = v4();
@@ -51,13 +50,6 @@ describe('querying many records through access groups (integration)', () => {
       (edge: { node: { id: string } }) => edge.node.id,
     );
   };
-
-  const setAccessGroupsEnabled = (value: boolean) =>
-    updateFeatureFlag({
-      featureFlag: FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED,
-      value,
-      expectToFail: false,
-    });
 
   beforeAll(async () => {
     [{ id: objectMetadataId }] = await global.testDataSource.query(
@@ -100,27 +92,29 @@ describe('querying many records through access groups (integration)', () => {
     const predicateGroupId = v4();
 
     await revokeObjectRecordsPermissions({ roleId, objectMetadataId });
-    await upsertRowLevelPermissionPredicates({
+    await upsertRowLevelPermissionRules({
       expectToFail: false,
       input: {
         roleId,
         objectMetadataId,
-        canReadRecords: true,
-        predicateGroups: [
+        rules: [
           {
-            id: predicateGroupId,
-            objectMetadataId,
-            logicalOperator:
-              RowLevelPermissionPredicateGroupLogicalOperator.AND,
-          },
-        ],
-        predicates: [
-          {
-            id: v4(),
-            fieldMetadataId: jobTitleFieldMetadataId,
-            operand: RowLevelPermissionPredicateOperand.CONTAINS,
-            value: 'Paris',
-            rowLevelPermissionPredicateGroupId: predicateGroupId,
+            canReadRecords: true,
+            predicateGroups: [
+              {
+                id: predicateGroupId,
+                logicalOperator:
+                  RowLevelPermissionPredicateGroupLogicalOperator.AND,
+                predicates: [
+                  {
+                    id: v4(),
+                    fieldMetadataId: jobTitleFieldMetadataId,
+                    operand: RowLevelPermissionPredicateOperand.CONTAINS,
+                    value: 'Paris',
+                  },
+                ],
+              },
+            ],
           },
         ],
       },
@@ -135,20 +129,18 @@ describe('querying many records through access groups (integration)', () => {
         workspaceMemberId: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY,
       },
     });
-    await setAccessGroupsEnabled(true);
+    await waitForAllJobsToFinish();
     await getAppProviderByClassName<AccessGroupSyncService>(
       'AccessGroupSyncService',
-    ).syncAccessGroups(SEED_APPLE_WORKSPACE_ID);
-    await getAppProviderByClassName<RecordAccessGroupComputationService>(
-      'RecordAccessGroupComputationService',
-    ).recomputeRecordAccessGroupIdsOfAllObjectRecords({
+    ).syncAccessGroups({ workspaceId: SEED_APPLE_WORKSPACE_ID });
+    await waitForAllJobsToFinish();
+    await recomputeRecordAccessGroupIdsOfAllObjectRecords({
       workspaceId: SEED_APPLE_WORKSPACE_ID,
       objectMetadataId,
     });
   });
 
   afterAll(async () => {
-    await setAccessGroupsEnabled(false);
     await updateWorkspaceMemberRole({
       expectToFail: false,
       input: {
@@ -163,10 +155,10 @@ describe('querying many records through access groups (integration)', () => {
       [TEST_PERSON_IDS],
     );
 
-    await global.testDataSource.query(
-      `UPDATE ${PERSON_TABLE} SET "_accessGroupIds" = NULL`,
-    );
-    await global.testDataSource.query(`DELETE FROM ${ACCESS_GROUP_TABLE}`);
+    await restoreWorkspaceAccessGroups({
+      workspaceId: SEED_APPLE_WORKSPACE_ID,
+      recomputedObjectNamesSingular: ['person'],
+    });
   });
 
   it('should return the records the rule reaches', async () => {
@@ -186,12 +178,7 @@ describe('querying many records through access groups (integration)', () => {
 
     try {
       expect(await findPersonIdsAsMember()).toEqual([]);
-
-      await setAccessGroupsEnabled(false);
-
-      expect(await findPersonIdsAsMember()).toEqual([PARIS_PERSON_ID]);
     } finally {
-      await setAccessGroupsEnabled(true);
       await global.testDataSource.query(
         `UPDATE ${PERSON_TABLE} SET "_accessGroupIds" = $1 WHERE "id" = $2`,
         [accessGroupIds, PARIS_PERSON_ID],

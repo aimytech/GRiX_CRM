@@ -14,6 +14,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER } from 'twenty-shared/application';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import { PermissionFlagType } from '~/generated-metadata/graphql';
+import { ComponentWithRouterDecorator } from '~/testing/decorators/ComponentWithRouterDecorator';
 import { mockCurrentWorkspace } from '~/testing/mock-data/users';
 
 const ROLE_ID = 'role-id';
@@ -58,6 +59,7 @@ const SettingsRolePermissionsFlagSections = ({
 }: {
   isEditable: boolean;
   assignment: 'users' | 'agents' | 'apiKeys';
+  hasAllAccess: boolean;
 }) => (
   <>
     <section aria-label="Layout permissions">
@@ -80,7 +82,7 @@ const meta: Meta<typeof SettingsRolePermissionsFlagSections> = {
     'Modules/Settings/Roles/RolePermissions/SettingsRolePermissionsFlagSections',
   component: SettingsRolePermissionsFlagSections,
   decorators: [ComponentDecorator],
-  args: { isEditable: true, assignment: 'users' },
+  args: { isEditable: true, assignment: 'users', hasAllAccess: false },
   beforeEach: ({ args }) => {
     jotaiStore.set(
       settingsPermissionFlagDefinitionsState.atom,
@@ -93,6 +95,8 @@ const meta: Meta<typeof SettingsRolePermissionsFlagSections> = {
       canBeAssignedToUsers: args.assignment === 'users',
       canBeAssignedToAgents: args.assignment === 'agents',
       canBeAssignedToApiKeys: args.assignment === 'apiKeys',
+      canUpdateAllSettings: args.hasAllAccess,
+      canAccessAllTools: args.hasAllAccess,
       permissionFlags: [
         { id: 'app-tool-grant', roleId: ROLE_ID, flag: APP_TOOL_FLAG },
       ],
@@ -106,6 +110,7 @@ const meta: Meta<typeof SettingsRolePermissionsFlagSections> = {
           universalIdentifier: 'notification-app',
           logoUrl: null,
           createdAt: '2024-01-01T00:00:00.000Z',
+          runHealthCheckOnUserPreferences: false,
         },
         {
           id: 'standard-app',
@@ -113,6 +118,7 @@ const meta: Meta<typeof SettingsRolePermissionsFlagSections> = {
           universalIdentifier: TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
           logoUrl: null,
           createdAt: '2024-01-01T00:00:00.000Z',
+          runHealthCheckOnUserPreferences: false,
         },
       ],
     });
@@ -161,6 +167,29 @@ export const ForAgents: Story = {
 export const ForApiKeys: Story = {
   args: { assignment: 'apiKeys' },
   play: ForUsers.play,
+};
+
+export const TurnOffAllAccessForAgents: Story = {
+  args: { assignment: 'agents', hasAllAccess: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('switch', { name: 'Layout All Access' }),
+    );
+    await userEvent.click(
+      canvas.getByRole('switch', { name: 'Logic All Access' }),
+    );
+    await expect(
+      await canvas.findByRole('checkbox', { name: 'Configure notifications' }),
+    ).not.toBeChecked();
+    await expect(
+      canvas.getByRole('checkbox', { name: 'Configure notifications' }),
+    ).toBeEnabled();
+    await expect(
+      canvas.getByRole('checkbox', { name: 'Send notification' }),
+    ).toBeEnabled();
+    await expect(canvas.queryByRole('switch')).not.toBeInTheDocument();
+  },
 };
 
 export const ToggleApplicationFlags: Story = {
@@ -232,9 +261,14 @@ let releaseRoles: () => void;
 let rolesReady: Promise<void>;
 
 export const InitialRolesLoading: Story = {
+  decorators: [ComponentWithRouterDecorator],
   render: () => (
     <SettingsRoleRouteGuard roleId={ROLE_ID}>
-      <SettingsRolePermissionsFlagSections isEditable assignment="users" />
+      <SettingsRolePermissionsFlagSections
+        isEditable
+        assignment="users"
+        hasAllAccess={false}
+      />
     </SettingsRoleRouteGuard>
   ),
   beforeEach: async () => {

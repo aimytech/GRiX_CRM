@@ -3,11 +3,10 @@
 import { Module } from '@nestjs/common';
 
 import { RecordAccessGroupRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-access-group.repository';
-import { AccessGroupReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/access-group-read.repository';
 import { AccessGroupRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/access-group.repository';
 import { RecordPermissionQueryService } from 'src/engine/permissions/internal/record-permission-repository/services/record-permission-query.service';
-import { RecordPermissionReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-permission-read.repository';
-import { PrivateRecordRepository } from 'src/engine/permissions/internal/private-record/repositories/private-record.repository';
+import { RecordRuleReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-rule-read.repository';
+import { PrivateRecordRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/private-record.repository';
 import { RecordShareRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-share.repository';
 import { WorkspaceQueryExecutorModule } from 'src/engine/workspace-query-executor/workspace-query-executor.module';
 
@@ -15,18 +14,17 @@ import { WorkspaceQueryExecutorModule } from 'src/engine/workspace-query-executo
   imports: [WorkspaceQueryExecutorModule],
   providers: [
     RecordAccessGroupRepository,
-    AccessGroupReadRepository,
     AccessGroupRepository,
     RecordPermissionQueryService,
-    RecordPermissionReadRepository,
+    RecordRuleReadRepository,
     RecordShareRepository,
     PrivateRecordRepository,
   ],
   exports: [
     RecordAccessGroupRepository,
-    AccessGroupReadRepository,
     AccessGroupRepository,
-    RecordPermissionReadRepository,
+    RecordPermissionQueryService,
+    RecordRuleReadRepository,
     RecordShareRepository,
     PrivateRecordRepository,
   ],

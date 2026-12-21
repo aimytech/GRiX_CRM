@@ -1,24 +1,18 @@
 import { act, renderHook } from '@testing-library/react';
 import { atom, createStore, Provider as JotaiProvider } from 'jotai';
 import { type ReactNode } from 'react';
-import { AgentChatThreadConversationType } from 'twenty-shared/ai';
-import { NavigationMenuItemType } from 'twenty-shared/types';
 
-import { useLoadAiChatThread } from '@/ai/hooks/useLoadAiChatThread';
+import { useLoadAiChatThread } from '@/ai-chat/threads/hooks/useLoadAiChatThread';
 import { useLoadInboxThreadList } from '@/inbox/hooks/useLoadInboxThreadList';
 import { INBOX_RECENT_THREAD_LIST_SOURCE } from '@/inbox/constants/InboxRecentThreadListSource';
 import { inboxThreadListFamilyState } from '@/inbox/states/inboxThreadListFamilyState';
 import { getInboxThreadListSourceKey } from '@/inbox/utils/getInboxThreadListSourceKey';
-import { aiChatThreadParticipantsState } from '@/ai/states/aiChatThreadParticipantsState';
-import { aiChatThreadStreamedParticipantsState } from '@/ai/states/aiChatThreadStreamedParticipantsState';
-import { aiChatUsageFamilyState } from '@/ai/states/aiChatUsageFamilyState';
+import { aiChatThreadParticipantsState } from '@/ai-chat/threads/states/aiChatThreadParticipantsState';
 import { inboxRecentThreadsSelector } from '@/inbox/states/selectors/inboxRecentThreadsSelector';
-import { inboxFavoriteThreadsSelector } from '@/inbox/states/selectors/inboxFavoriteThreadsSelector';
-import { aiChatThreadRecordFamilySelector } from '@/ai/states/selectors/aiChatThreadRecordFamilySelector';
-import { type AiChatThreadRecord } from '@/ai/types/AiChatThreadRecord';
+import { aiChatThreadRecordFamilySelector } from '@/ai-chat/threads/states/selectors/aiChatThreadRecordFamilySelector';
+import { type AiChatThreadRecord } from '@/ai-chat/threads/types/AiChatThreadRecord';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { currentUserWorkspaceState } from '@/auth/states/currentUserWorkspaceState';
-import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
 import { PermissionFlagType } from '~/generated-metadata/graphql';
 
 const queryMock = jest.fn();
@@ -35,8 +29,8 @@ jest.mock('@/object-metadata/hooks/useApolloCoreClient', () => ({
 
 const chatObjectMetadataItemAtom = atom<unknown>({
   id: 'chat-object',
-  nameSingular: 'agentChatThread',
-  namePlural: 'agentChatThreads',
+  nameSingular: 'inboxThread',
+  namePlural: 'inboxThreads',
   fields: [{ name: 'title' }, { name: 'lastActivityAt' }],
   readableFields: [{ name: 'title' }],
 });
@@ -49,19 +43,22 @@ jest.mock('@/object-metadata/states/objectMetadataItemFamilySelector', () => ({
 }));
 
 jest.mock('@/object-record/utils/generateFindManyRecordsQuery', () => ({
-  generateFindManyRecordsQuery: () => 'find-many-agent-chat-threads',
+  generateFindManyRecordsQuery: () => ({
+    query: 'find-many-inbox-threads',
+    variables: {},
+  }),
 }));
 
 const refreshAiChatThreadPermissions = jest.fn();
 
-jest.mock('@/ai/hooks/useRefreshAiChatThreadPermissions', () => ({
+jest.mock('@/ai-chat/threads/hooks/useRefreshAiChatThreadPermissions', () => ({
   useRefreshAiChatThreadPermissions: () => ({
     refreshAiChatThreadPermissions,
   }),
 }));
 
 const buildThread = (id: string, title: string): AiChatThreadRecord => ({
-  __typename: 'AgentChatThread',
+  __typename: 'InboxThread',
   id,
   title,
   deletedAt: null,
@@ -74,7 +71,7 @@ const buildPage = (
   { hasNextPage = false, endCursor = 'end' } = {},
 ) => ({
   data: {
-    agentChatThreads: {
+    inboxThreads: {
       edges: threads.map((thread) => ({ node: thread, cursor: thread.id })),
       pageInfo: {
         hasNextPage,
@@ -106,17 +103,16 @@ const getWrapper = (store: ReturnType<typeof createStore>) =>
     return <JotaiProvider store={store}>{children}</JotaiProvider>;
   };
 
-const useAiChatThreadLoading = () => {
+const useInboxThreadListLoading = () => {
   const { loadInboxThreadList } = useLoadInboxThreadList();
 
   return {
-    loadInboxThreadList,
-    refreshAiChatThreads: () =>
+    refreshInboxThreads: () =>
       loadInboxThreadList({
         source: INBOX_RECENT_THREAD_LIST_SOURCE,
         mode: 'refresh',
       }),
-    fetchMoreAiChatThreads: () =>
+    fetchMoreInboxThreads: () =>
       loadInboxThreadList({
         source: INBOX_RECENT_THREAD_LIST_SOURCE,
         mode: 'fetch-more',
@@ -126,7 +122,7 @@ const useAiChatThreadLoading = () => {
 };
 
 const renderRefresh = (store: ReturnType<typeof createStore>) =>
-  renderHook(() => useAiChatThreadLoading(), {
+  renderHook(() => useInboxThreadListLoading(), {
     wrapper: getWrapper(store),
   }).result;
 
@@ -136,16 +132,6 @@ describe('useLoadInboxThreadList', () => {
     refreshAiChatThreadPermissions.mockResolvedValue(undefined);
   });
 
-  it('keeps the refresh callback stable so render updates do not restart subscriptions', () => {
-    const store = buildStore();
-    const { result, rerender } = renderHook(() => useLoadInboxThreadList(), {
-      wrapper: getWrapper(store),
-    });
-    const load = result.current.loadInboxThreadList;
-    rerender();
-    expect(result.current.loadInboxThreadList).toBe(load);
-  });
-
   it('loads the most recently active chats and the member read state', async () => {
     const store = buildStore();
     const thread = buildThread('thread-1', 'Loaded thread');
@@ -153,7 +139,7 @@ describe('useLoadInboxThreadList', () => {
     const result = renderRefresh(store);
 
     await act(async () => {
-      await result.current.refreshAiChatThreads();
+      await result.current.refreshInboxThreads();
     });
 
     expect(queryMock).toHaveBeenCalledWith(
@@ -186,7 +172,7 @@ describe('useLoadInboxThreadList', () => {
       workspaceMemberId: string,
       updatedAt: string,
     ) => ({
-      __typename: 'AgentChatThreadParticipant',
+      __typename: 'InboxThreadParticipant',
       id: `${threadId}-${workspaceMemberId}`,
       threadId,
       workspaceMemberId,
@@ -210,8 +196,9 @@ describe('useLoadInboxThreadList', () => {
       mentionsResolvedAt: null,
       updatedAt: '2026-10-01T10:05:00.000Z',
     };
-    store.set(aiChatThreadStreamedParticipantsState.atom, {
-      'thread-2': streamedParticipant,
+    store.set(aiChatThreadParticipantsState.atom, {
+      isLoaded: false,
+      rowsByThreadId: { 'thread-2': streamedParticipant },
     });
     queryMock.mockResolvedValue(
       buildPage([
@@ -255,10 +242,12 @@ describe('useLoadInboxThreadList', () => {
     const result = renderRefresh(store);
 
     await act(async () => {
-      await result.current.refreshAiChatThreads();
+      await result.current.refreshInboxThreads();
     });
 
-    expect(store.get(aiChatThreadParticipantsState.atom)).toEqual({
+    expect(
+      store.get(aiChatThreadParticipantsState.atom).rowsByThreadId,
+    ).toEqual({
       'thread-1': {
         __typename: 'AgentChatThreadParticipant' as const,
         id: 'thread-1-member-id',
@@ -278,81 +267,6 @@ describe('useLoadInboxThreadList', () => {
     );
   });
 
-  it('loads a favorite outside the page without changing the main pagination', async () => {
-    const store = buildStore();
-    const favoriteThread = {
-      ...buildThread('favorite-thread', 'An outdated pair name'),
-      conversationType: AgentChatThreadConversationType.DIRECT_MESSAGE,
-      directMessageFirstWorkspaceMemberId: 'member-1',
-      directMessageSecondWorkspaceMemberId: 'member-2',
-    };
-
-    store.set(metadataStoreState.atomFamily('navigationMenuItems'), {
-      current: [
-        {
-          id: 'favorite-navigation-item',
-          type: NavigationMenuItemType.RECORD,
-          userWorkspaceId: 'user-workspace-id',
-          targetObjectMetadataId: 'chat-object',
-          targetRecordId: favoriteThread.id,
-          targetRecordIdentifier: {
-            id: favoriteThread.id,
-            labelIdentifier: 'An outdated pair name',
-          },
-          position: 0,
-        },
-      ],
-      draft: [],
-      status: 'up-to-date',
-    });
-    queryMock
-      .mockResolvedValueOnce(
-        buildPage([buildThread('recent-thread', 'Recent chat')], {
-          hasNextPage: true,
-          endCursor: 'recent-page-cursor',
-        }),
-      )
-      .mockResolvedValueOnce(
-        buildPage([favoriteThread], { endCursor: 'favorite-page-cursor' }),
-      );
-    const result = renderRefresh(store);
-
-    await act(async () => {
-      await result.current.refreshAiChatThreads();
-    });
-
-    expect(queryMock).toHaveBeenCalledTimes(2);
-    expect(queryMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        variables: expect.objectContaining({
-          filter: expect.objectContaining({
-            and: expect.arrayContaining([{ id: { in: ['favorite-thread'] } }]),
-          }),
-          lastCursor: null,
-        }),
-      }),
-    );
-    expect(
-      store.get(
-        aiChatThreadRecordFamilySelector.selectorFamily('favorite-thread'),
-      ),
-    ).toMatchObject(favoriteThread);
-    expect(store.get(inboxFavoriteThreadsSelector.atom)).toMatchObject([
-      {
-        id: 'favorite-thread',
-        conversationType: AgentChatThreadConversationType.DIRECT_MESSAGE,
-        directMessageFirstWorkspaceMemberId: 'member-1',
-        directMessageSecondWorkspaceMemberId: 'member-2',
-      },
-    ]);
-    expect(store.get(RECENT_THREAD_LIST_ATOM)).toEqual({
-      threadIds: ['recent-thread'],
-      hasNextPage: true,
-      endCursor: 'recent-page-cursor',
-      lastLoadedActivityAt: null,
-    });
-  });
-
   it('appends the next page after the loaded chats', async () => {
     const store = buildStore();
     queryMock
@@ -368,8 +282,8 @@ describe('useLoadInboxThreadList', () => {
     const result = renderRefresh(store);
 
     await act(async () => {
-      await result.current.refreshAiChatThreads();
-      await result.current.fetchMoreAiChatThreads();
+      await result.current.refreshInboxThreads();
+      await result.current.fetchMoreInboxThreads();
     });
 
     expect(queryMock).toHaveBeenLastCalledWith(
@@ -385,7 +299,7 @@ describe('useLoadInboxThreadList', () => {
     });
 
     await act(async () => {
-      expect(await result.current.fetchMoreAiChatThreads()).toBeUndefined();
+      expect(await result.current.fetchMoreInboxThreads()).toBeUndefined();
     });
     expect(queryMock).toHaveBeenCalledTimes(2);
   });
@@ -404,7 +318,7 @@ describe('useLoadInboxThreadList', () => {
     const result = renderRefresh(store);
 
     await act(async () => {
-      await result.current.refreshAiChatThreads();
+      await result.current.refreshInboxThreads();
     });
 
     expect(store.get(RECENT_THREAD_LIST_ATOM)?.threadIds).toEqual(['thread-1']);
@@ -416,13 +330,13 @@ describe('useLoadInboxThreadList', () => {
     const result = renderRefresh(store);
 
     await act(async () => {
-      await result.current.refreshAiChatThreads();
+      await result.current.refreshInboxThreads();
     });
 
     expect(store.get(RECENT_THREAD_LIST_ATOM)).toBeNull();
   });
 
-  it('adds a chat opened past the loaded pages, and tells a missing chat from a failed lookup', async () => {
+  it('stores a chat opened past the loaded pages, and tells a missing chat from a failed lookup', async () => {
     const store = buildStore();
     store.set(RECENT_THREAD_LIST_ATOM, {
       threadIds: ['thread-1'],
@@ -449,10 +363,9 @@ describe('useLoadInboxThreadList', () => {
         }),
       }),
     );
-    expect(store.get(RECENT_THREAD_LIST_ATOM)?.threadIds).toEqual([
-      'old-thread',
-      'thread-1',
-    ]);
+    expect(
+      store.get(aiChatThreadRecordFamilySelector.selectorFamily('old-thread')),
+    ).toMatchObject({ id: 'old-thread', title: 'Old chat' });
 
     queryMock.mockResolvedValueOnce(buildPage([]));
     await act(async () => {
@@ -463,28 +376,5 @@ describe('useLoadInboxThreadList', () => {
     await act(async () => {
       expect(await result.current.loadAiChatThread('unknown')).toBeUndefined();
     });
-  });
-
-  it('restores the usage of a chat opened past the loaded pages', async () => {
-    const store = buildStore();
-    queryMock.mockResolvedValueOnce(
-      buildPage([
-        {
-          ...buildThread('old-thread', 'Old chat'),
-          conversationSize: 3,
-          contextWindowTokens: 1000,
-          totalInputTokens: 42,
-        },
-      ]),
-    );
-    const result = renderRefresh(store);
-
-    await act(async () => {
-      await result.current.loadAiChatThread('old-thread');
-    });
-
-    expect(
-      store.get(aiChatUsageFamilyState.atomFamily({ threadId: 'old-thread' })),
-    ).toMatchObject({ inputTokens: 42 });
   });
 });

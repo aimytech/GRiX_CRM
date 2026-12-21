@@ -15,7 +15,7 @@ import {
   Repository,
 } from 'typeorm';
 
-import { POSTGRESQL_ERROR_CODES } from 'src/engine/workspace-query-executor/constants/postgres-error-codes.constants';
+import { POSTGRESQL_ERROR_CODES } from 'src/engine/workspace-query-executor/constants/postgres-error-codes.constant';
 import { type QueryFailedErrorWithCode } from 'src/engine/api/graphql/workspace-query-runner/utils/workspace-query-runner-graphql-api-exception-handler.util';
 import {
   AppTokenEntity,
@@ -419,25 +419,15 @@ export class TwoFactorAuthenticationRecoveryService {
       entityManager,
     });
 
-    await appTokenRepository
-      .createQueryBuilder()
-      .update()
-      // Tokens already rotated are still renewable within the reuse grace period, so they need the reason too
-      .set({
-        revokedAt: () => `COALESCE("revokedAt", now())`,
-        context: () =>
-          `COALESCE("context", '{}'::jsonb) || jsonb_build_object('revokedReason', :revokedReason::text)`,
-      })
-      .where({
+    await appTokenRepository.update(
+      {
         userId,
         workspaceId: workspace.id,
         type: AppTokenType.RefreshToken,
-        expiresAt: MoreThan(new Date()),
-      })
-      .setParameters({
-        revokedReason: UserSessionRevokedReason.TwoFactorAuthenticationReset,
-      })
-      .execute();
+        revokedAt: IsNull(),
+      },
+      { revokedAt: new Date() },
+    );
 
     if (!workspace.isTwoFactorAuthenticationEnforced) {
       return {

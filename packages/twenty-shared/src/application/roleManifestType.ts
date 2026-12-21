@@ -24,23 +24,30 @@ export type LegacyRowLevelPermissionPredicateGroupManifest =
     position?: number | null;
   };
 
-export type LegacyRowLevelPermissionPredicateManifest =
-  SyncableEntityOptions & {
-    objectUniversalIdentifier: string;
-    fieldUniversalIdentifier: string;
-    operand: RowLevelPermissionPredicateOperand;
-    value?: RowLevelPermissionPredicateValue | null;
-    subFieldName?: string | null;
-    workspaceMemberFieldUniversalIdentifier?: string | null;
-    workspaceMemberSubFieldName?: string | null;
-    predicateGroupUniversalIdentifier?: string | null;
-    position?: number | null;
-  };
+export type RowLevelPermissionRulePredicateManifest = SyncableEntityOptions & {
+  fieldUniversalIdentifier: string;
+  relationFieldUniversalIdentifier?: string | null;
+  operand: RowLevelPermissionPredicateOperand;
+  value?: RowLevelPermissionPredicateValue | null;
+  subFieldName?: string | null;
+  workspaceMemberFieldUniversalIdentifier?: string | null;
+  workspaceMemberSubFieldName?: string | null;
+  workspaceMemberRelationFieldUniversalIdentifier?: string | null;
+  workspaceMemberRelationFilterFieldUniversalIdentifier?: string | null;
+  workspaceMemberRelationFilterValues?: string[] | null;
+  position?: number | null;
+};
 
-export type RowLevelPermissionRulePredicateManifest = Omit<
-  LegacyRowLevelPermissionPredicateManifest,
-  'objectUniversalIdentifier' | 'predicateGroupUniversalIdentifier'
->;
+export type LegacyRowLevelPermissionPredicateManifest = Omit<
+  RowLevelPermissionRulePredicateManifest,
+  | 'relationFieldUniversalIdentifier'
+  | 'workspaceMemberRelationFieldUniversalIdentifier'
+  | 'workspaceMemberRelationFilterFieldUniversalIdentifier'
+  | 'workspaceMemberRelationFilterValues'
+> & {
+  objectUniversalIdentifier: string;
+  predicateGroupUniversalIdentifier?: string | null;
+};
 
 export type RowLevelPermissionRulePredicateGroupManifest =
   SyncableEntityOptions & {
@@ -94,13 +101,21 @@ export type RowLevelPermissionRuleManifest =
   };
 
 export type LegacyRoleRecordsPermissionsManifest = {
+  /** @deprecated Use recordsPermissions.canReadAllRecords */
   canReadAllObjectRecords?: boolean;
+  /** @deprecated Use recordsPermissions.canUpdateAllRecords */
   canUpdateAllObjectRecords?: boolean;
+  /** @deprecated Use recordsPermissions.canSoftDeleteAllRecords */
   canSoftDeleteAllObjectRecords?: boolean;
+  /** @deprecated Use recordsPermissions.canDestroyAllRecords */
   canDestroyAllObjectRecords?: boolean;
+  /** @deprecated Use recordsPermissions.objects */
   objectPermissions?: LegacyObjectPermissionManifest[];
+  /** @deprecated Use unreadableFields and uneditableFields in recordsPermissions.objects */
   fieldPermissions?: LegacyFieldPermissionManifest[];
+  /** @deprecated Use rowLevelRecordsPermissions in recordsPermissions.objects */
   rowLevelPermissionPredicates?: LegacyRowLevelPermissionPredicateManifest[];
+  /** @deprecated Use rowLevelRecordsPermissions in recordsPermissions.objects */
   rowLevelPermissionPredicateGroups?: LegacyRowLevelPermissionPredicateGroupManifest[];
 };
 
@@ -120,6 +135,7 @@ type RoleManifestBase = SyncableEntityOptions &
     RolePermissionGrants,
     | 'canUpdateAllSettings'
     | 'canAccessAllTools'
+    | 'canAccessAllInboxChannels'
     | 'canAccessAllAgentChatChannels'
     | 'permissionFlagUniversalIdentifiers'
   > & {
