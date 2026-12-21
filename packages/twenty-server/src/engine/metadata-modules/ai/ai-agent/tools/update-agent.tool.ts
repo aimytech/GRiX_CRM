@@ -16,7 +16,7 @@ import { toAgentTriggers } from 'src/engine/metadata-modules/ai/ai-agent/tools/u
 import { AiModelRegistryService } from 'src/engine/metadata-modules/ai/ai-models/services/ai-model-registry.service';
 import { WorkspaceAiDataPolicyService } from 'src/engine/metadata-modules/ai/ai-models/services/workspace-ai-data-policy.service';
 
-const updateAgentInputSchema = z.object({
+const updateAgentInputSchema = z.strictObject({
   id: z.uuid().describe('Id of the agent to update'),
   label: z.string().min(1).optional(),
   prompt: z.string().min(1).optional(),
@@ -37,6 +37,7 @@ const updateAgentInputSchema = z.object({
 
 @DefineTool({
   name: 'update_agent',
+  isDestructive: true,
   category: ToolCategory.AGENT,
   accessPolicy: {
     ...AGENT_WRITE_ACCESS_POLICY,
@@ -85,12 +86,18 @@ export class UpdateAgentTool extends BaseTool<typeof updateAgentInputSchema> {
         ...(isDefined(triggers) && { triggers: toAgentTriggers(triggers) }),
       },
       workspaceId: context.workspaceId,
+      authContext: context.authContext,
     });
 
     return {
       success: true,
       message: `Agent "${agent.label}" updated`,
-      result: toAgentSummary(agent),
+      result: toAgentSummary(
+        await this.agentService.toAgentDto({
+          flatAgentWithRoleId: agent,
+          workspaceId: context.workspaceId,
+        }),
+      ),
     };
   }
 }

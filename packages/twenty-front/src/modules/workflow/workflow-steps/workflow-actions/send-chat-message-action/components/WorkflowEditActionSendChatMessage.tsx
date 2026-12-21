@@ -39,14 +39,14 @@ export const WorkflowEditActionSendChatMessage = ({
   actionOptions,
 }: WorkflowEditActionSendChatMessageProps) => {
   const { t } = useLingui();
-  const { toolIndex } = useGetToolIndex();
+  const { toolIndex } = useGetToolIndex({ isRefreshedOnMount: true });
   const [formData, setFormData] = useState<SendChatMessageFormData>(
     action.settings.input,
   );
 
   const saveAction = useDebouncedCallback(
     (nextFormData: SendChatMessageFormData) => {
-      if (actionOptions.readonly === true) {
+      if (actionOptions.readonly) {
         return;
       }
 
@@ -77,6 +77,13 @@ export const WorkflowEditActionSendChatMessage = ({
     value: string,
   ) => {
     updateFormData({ ...formData, [fieldName]: value });
+  };
+
+  const handleAssigneeChange = (assigneeWorkspaceMemberId: string | null) => {
+    updateFormData({
+      ...formData,
+      assigneeWorkspaceMemberId: assigneeWorkspaceMemberId ?? '',
+    });
   };
 
   const handleConversationChange = (conversation: WorkflowConversation) => {
@@ -137,6 +144,15 @@ export const WorkflowEditActionSendChatMessage = ({
           }
           disabled={actionOptions.readonly}
           testId="workflow-edit-action-send-chat-message-recipient"
+          VariablePicker={WorkflowVariablePicker}
+        />
+        <FormSingleRecordPicker
+          label={t`Assignee`}
+          objectNameSingulars={[StandardObjectNameSingular.WorkspaceMember]}
+          defaultValue={formData.assigneeWorkspaceMemberId}
+          onChange={handleAssigneeChange}
+          disabled={actionOptions.readonly}
+          testId="workflow-edit-action-send-chat-message-assignee"
           VariablePicker={WorkflowVariablePicker}
         />
         <WorkflowConversationFields

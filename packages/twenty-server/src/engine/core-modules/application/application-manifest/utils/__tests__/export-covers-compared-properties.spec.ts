@@ -1,5 +1,6 @@
 import {
   type AgentManifest,
+  type InboxChannelManifest,
   type NavigationMenuItemManifest,
   type ObjectRecordsPermissionsManifest,
   type PermissionFlagManifest,
@@ -22,21 +23,23 @@ import {
   type WorkflowManifest,
   normalizeLegacyCompliantRoleManifest,
 } from 'twenty-shared/application';
+import { buildDeviceConditionalEvaluationNode } from 'twenty-shared/conditional-evaluation';
 import {
   AggregateOperations,
   FieldMetadataType,
   NavigationMenuItemType,
   PageLayoutTabLayoutMode,
   PageLayoutType,
+  PageLayoutWidth,
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
   ViewCalendarLayout,
   ViewFilterGroupLogicalOperator,
   ViewFilterOperand,
   ViewOpenRecordIn,
+  ViewPresetFilter,
   ViewSortDirection,
   ViewType,
-  ViewVisibility,
   WidgetType,
 } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -47,6 +50,8 @@ import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-enti
 import { fromFlatAgentToAgentManifest } from 'src/engine/core-modules/application/application-manifest/converters/from-flat-agent-to-agent-manifest.util';
 import { fromFlatRelatedRecordPathToRelatedRecordPathManifest } from 'src/engine/core-modules/application/application-manifest/converters/from-flat-related-record-path-to-related-record-path-manifest.util';
 import { fromRelatedRecordPathManifestToUniversalFlatRelatedRecordPath } from 'src/engine/core-modules/application/application-manifest/converters/from-related-record-path-manifest-to-universal-flat-related-record-path.util';
+import { fromFlatInboxChannelToInboxChannelManifest } from 'src/engine/core-modules/application/application-manifest/converters/from-flat-inbox-channel-to-inbox-channel-manifest.util';
+import { fromInboxChannelManifestToUniversalFlatInboxChannel } from 'src/engine/core-modules/application/application-manifest/converters/from-inbox-channel-manifest-to-universal-flat-inbox-channel.util';
 import { fromFlatSkillToSkillManifest } from 'src/engine/core-modules/application/application-manifest/converters/from-flat-skill-to-skill-manifest.util';
 import { fromSkillManifestToUniversalFlatSkill } from 'src/engine/core-modules/application/application-manifest/converters/from-skill-manifest-to-universal-flat-skill.util';
 import { fromAgentManifestToUniversalFlatAgent } from 'src/engine/core-modules/application/utils/from-agent-manifest-to-universal-flat-agent.util';
@@ -114,6 +119,19 @@ const VIEW_FIELD_MANIFEST: ViewFieldManifest = {
   position: 0,
   aggregateOperation: AggregateOperations.COUNT,
   viewFieldGroupUniversalIdentifier: VIEW_FIELD_GROUP_UID,
+  relationTargetFieldMetadataUniversalIdentifier: FIELD_UID,
+  relationScope: {
+    filters: [],
+    filterGroups: [],
+    sorts: [
+      {
+        fieldMetadataUniversalIdentifier: FIELD_UID,
+        direction: ViewSortDirection.ASC,
+      },
+    ],
+    limit: 1,
+  },
+  label: 'Open opportunities',
 };
 
 const STANDALONE_VIEW_FIELD_MANIFEST: StandaloneViewFieldManifest = {
@@ -158,6 +176,7 @@ const VIEW_SORT_MANIFEST: ViewSortManifest = {
   fieldMetadataUniversalIdentifier: FIELD_UID,
   direction: ViewSortDirection.DESC,
   subFieldName: 'primaryLinkUrl',
+  relationTargetFieldMetadataUniversalIdentifier: FIELD_UID,
 };
 
 const VIEW_MANIFEST: ViewManifest = {
@@ -168,18 +187,19 @@ const VIEW_MANIFEST: ViewManifest = {
   icon: 'IconLayoutKanban',
   position: 3,
   isCompact: true,
-  visibility: ViewVisibility.UNLISTED,
   openRecordIn: ViewOpenRecordIn.RECORD_PAGE,
   mainGroupByFieldMetadataUniversalIdentifier: FIELD_UID,
   shouldHideEmptyGroups: true,
   groupLoadLimit: 25,
   anyFieldFilterValue: 'acme',
+  presetFilter: ViewPresetFilter.INBOX_OPEN,
   kanbanColumnWidth: 240,
   kanbanAggregateOperation: AggregateOperations.SUM,
   kanbanAggregateOperationFieldMetadataUniversalIdentifier: FIELD_UID,
   calendarLayout: ViewCalendarLayout.WEEK,
   calendarFieldMetadataUniversalIdentifier: FIELD_UID,
   calendarEndFieldMetadataUniversalIdentifier: FIELD_UID,
+  listPinnedFieldMetadataUniversalIdentifier: FIELD_UID,
 };
 
 const VIEW_CHILD_CONVERSION_CONTEXT = {
@@ -198,6 +218,7 @@ const PAGE_LAYOUT_WIDGET_MANIFEST: NormalizedPageLayoutWidgetManifest = {
   type: WidgetType.FIELDS,
   objectUniversalIdentifier: OBJECT_UID,
   conditionalDisplay: { device: 'DESKTOP' },
+  conditionalAvailability: buildDeviceConditionalEvaluationNode('MOBILE'),
   position: { layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST, index: 0 },
   configuration: {
     configurationType: 'FIELDS',
@@ -209,6 +230,7 @@ const PAGE_LAYOUT_WIDGET_MANIFEST: NormalizedPageLayoutWidgetManifest = {
 const PAGE_LAYOUT_TAB_MANIFEST: NormalizedPageLayoutTabManifest = {
   universalIdentifier: PAGE_LAYOUT_TAB_UID,
   title: 'Overview',
+  conditionalAvailability: buildDeviceConditionalEvaluationNode('DESKTOP'),
   position: 0,
   icon: 'IconHome',
   layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
@@ -222,10 +244,13 @@ const PAGE_LAYOUT_MANIFEST: PageLayoutManifest = {
   objectUniversalIdentifier: OBJECT_UID,
   defaultTabToFocusOnMobileAndSidePanelUniversalIdentifier: PAGE_LAYOUT_TAB_UID,
   isFirstTabPinned: false,
+  width: PageLayoutWidth.NARROW,
   tabs: [PAGE_LAYOUT_TAB_MANIFEST],
 };
 
-const NAVIGATION_MENU_ITEM_MANIFEST: Required<NavigationMenuItemManifest> = {
+const NAVIGATION_MENU_ITEM_MANIFEST: Required<
+  Omit<NavigationMenuItemManifest, 'folderUniversalIdentifier'>
+> = {
   universalIdentifier: '77777777-7777-4777-8777-777777777777',
   type: NavigationMenuItemType.VIEW,
   name: 'All pets',
@@ -234,7 +259,10 @@ const NAVIGATION_MENU_ITEM_MANIFEST: Required<NavigationMenuItemManifest> = {
   position: 12,
   link: 'https://example.com/pets',
   nativePageKey: 'workflows',
-  folderUniversalIdentifier: '88888888-8888-4888-8888-888888888888',
+  builtInSectionKey: 'favorites',
+  visibleItemLimit: 10,
+  conditionalAvailability: buildDeviceConditionalEvaluationNode('DESKTOP'),
+  parentUniversalIdentifier: '88888888-8888-4888-8888-888888888888',
   viewUniversalIdentifier: VIEW_UID,
   targetObjectUniversalIdentifier: OBJECT_UID,
   pageLayoutUniversalIdentifier: '99999999-9999-4999-8999-999999999999',
@@ -245,13 +273,7 @@ const PAGE_LAYOUT_KIND_GAPS = {
     'page layouts, tabs and widgets are never soft-deleted; the column is scheduled for removal',
 };
 
-const VIEW_KIND_GAPS = {
-  deletedAt:
-    'views and their children are never soft-deleted; the column is scheduled for removal',
-};
-
 const NESTED_VIEW_CHILD_GAPS = {
-  ...VIEW_KIND_GAPS,
   viewUniversalIdentifier:
     'a nested child is written under its view; the standalone view field converter emits it',
 };
@@ -339,10 +361,16 @@ const ALL_RECORDS_UNDER_RECORDS_PERMISSIONS =
 const FIELD_RESTRICTION_LISTS =
   'written as unreadableFields and uneditableFields under its object or rule';
 
+const NOT_IN_APP_MANIFESTS_YET =
+  'only set on base access roles, which are not exported';
+
 const NESTED_IN_RULE =
   'a predicate and a predicate group are written under their rule';
 const PREDICATE_GROUP_OPERATIONS_GAP =
   'not in app manifests until the engine reads predicate group operations';
+
+const WORKSPACE_MEMBER_RELATION_GAP =
+  'declared by an application, not written back on export yet';
 
 const ROW_LEVEL_PERMISSION_KIND_GAPS = {
   deletedAt:
@@ -394,6 +422,7 @@ const exportWorkflowManifestOrThrow = (manifest: WorkflowManifest) => {
       ...flatUniversalWorkflowVersion,
       workspaceId: 'workspace-id',
       applicationId: 'application-id',
+      coreWorkflowId: universalFlatWorkflow.id,
     },
     references,
   });
@@ -412,6 +441,7 @@ const AGENT_MANIFEST: AgentManifest = {
   icon: 'IconRobot',
   avatarColor: 'pink',
   avatarShape: 'pill',
+  avatarFace: 'playful',
   description: 'Scores new leads',
   prompt: 'Score the lead.',
   modelId: 'gpt-4o',
@@ -453,6 +483,13 @@ const RELATED_RECORD_PATH_MANIFEST: RelatedRecordPathManifest = {
   isInherent: true,
 };
 
+const INBOX_CHANNEL_MANIFEST: InboxChannelManifest = {
+  universalIdentifier: APP_UID,
+  name: 'Factory',
+  icon: 'IconBuildingFactory2',
+  color: 'blue',
+};
+
 type ExportedKind = {
   metadataName: keyof typeof ALL_UNIVERSAL_FLAT_ENTITY_PROPERTIES_TO_COMPARE_AND_STRINGIFY;
   emittedProperties: string[];
@@ -490,6 +527,7 @@ const EXPORTED_KINDS: ExportedKind[] = [
     metadataName: 'fieldMetadata',
     emittedProperties: Object.keys(
       fromFlatFieldMetadataToFieldManifest({
+        formulaFields: [],
         flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
         flatFieldMetadata: getFlatFieldMetadataMock({
           universalIdentifier: FIELD_UID,
@@ -550,12 +588,8 @@ const EXPORTED_KINDS: ExportedKind[] = [
       }),
     ),
     renamedProperties: {},
-    workspaceLocalProperties: [
-      'isActive',
-      'universalOverrides',
-      'createdByUserWorkspaceId',
-    ],
-    knownGaps: VIEW_KIND_GAPS,
+    workspaceLocalProperties: ['isActive', 'universalOverrides', 'isPrivate'],
+    knownGaps: {},
   },
   {
     metadataName: 'viewField',
@@ -567,9 +601,12 @@ const EXPORTED_KINDS: ExportedKind[] = [
         }),
       }),
     ),
-    renamedProperties: {},
+    renamedProperties: { universalRelationScope: 'relationScope' },
     workspaceLocalProperties: ['isActive', 'universalOverrides'],
-    knownGaps: VIEW_KIND_GAPS,
+    knownGaps: {
+      conditionalAvailability:
+        'no manifest slot; a view field carrying one is written without it',
+    },
   },
   {
     metadataName: 'viewFilter',
@@ -656,7 +693,7 @@ const EXPORTED_KINDS: ExportedKind[] = [
       }),
     ),
     renamedProperties: {},
-    workspaceLocalProperties: [],
+    workspaceLocalProperties: WORKSPACE_LOCAL_PROPERTIES,
     knownGaps: {},
   },
   {
@@ -784,6 +821,7 @@ const EXPORTED_KINDS: ExportedKind[] = [
       rowLevelPermissionPredicateGroupUniversalIdentifier:
         FIELD_RESTRICTION_LISTS,
       rowLevelPermissionRuleUniversalIdentifier: FIELD_RESTRICTION_LISTS,
+      sourceFieldMetadataUniversalIdentifier: NOT_IN_APP_MANIFESTS_YET,
     },
   },
   {
@@ -870,6 +908,11 @@ const EXPORTED_KINDS: ExportedKind[] = [
       ...ROW_LEVEL_PERMISSION_KIND_GAPS,
       relationFieldMetadataUniversalIdentifier:
         'no manifest slot yet for a predicate reached through a relation',
+      workspaceMemberRelationFieldMetadataUniversalIdentifier:
+        WORKSPACE_MEMBER_RELATION_GAP,
+      workspaceMemberRelationFilterFieldMetadataUniversalIdentifier:
+        WORKSPACE_MEMBER_RELATION_GAP,
+      workspaceMemberRelationFilterValues: WORKSPACE_MEMBER_RELATION_GAP,
       rowLevelPermissionRuleUniversalIdentifier: NESTED_IN_RULE,
     },
   },
@@ -915,13 +958,9 @@ const EXPORTED_KINDS: ExportedKind[] = [
       exportWorkflowManifestOrThrow(WORKFLOW_MANIFEST),
     ),
     renamedProperties: { versionDefinitionHash: 'version' },
-    workspaceLocalProperties: ['visibility', 'createdByUserWorkspaceId'],
+    workspaceLocalProperties: ['isPrivate'],
     knownGaps: {
       isSystem: 'system workflows are reported as excluded',
-      jobConfig:
-        'no manifest slot yet, every application workflow gets the default',
-      lastPublishedVersionId:
-        'legacy workspace version pointer, kept while the active version matches the definition',
       lastPublishedCoreWorkflowVersionId:
         'the sync points it at the active version, or at the one it publishes from the definition',
     },
@@ -930,7 +969,7 @@ const EXPORTED_KINDS: ExportedKind[] = [
     metadataName: 'agent',
     emittedProperties: Object.keys(EXPORTED_AGENT_MANIFEST),
     renamedProperties: {},
-    workspaceLocalProperties: WORKSPACE_LOCAL_PROPERTIES,
+    workspaceLocalProperties: [...WORKSPACE_LOCAL_PROPERTIES, 'isPrivate'],
     knownGaps: {
       modelConfiguration:
         'no manifest slot; an agent with one is reported as unsupported',
@@ -950,6 +989,8 @@ const EXPORTED_KINDS: ExportedKind[] = [
         'API key role assignments are reported as excluded, only agent roles are exported',
       webhookUniversalIdentifier:
         'webhook role assignments are reported as excluded, only agent roles are exported',
+      isSystemSideEffect:
+        'only the system holds a role for a member this way, and member role assignments are reported as excluded',
     },
   },
   {
@@ -985,7 +1026,25 @@ const EXPORTED_KINDS: ExportedKind[] = [
     renamedProperties: {
       objectMetadataUniversalIdentifier: 'objectUniversalIdentifier',
     },
-    workspaceLocalProperties: [],
+    workspaceLocalProperties: WORKSPACE_LOCAL_PROPERTIES,
+    knownGaps: {},
+  },
+  {
+    metadataName: 'agentChatChannel',
+    emittedProperties: Object.keys(
+      fromFlatInboxChannelToInboxChannelManifest({
+        flatInboxChannel: fromInboxChannelManifestToUniversalFlatInboxChannel({
+          inboxChannelManifest: INBOX_CHANNEL_MANIFEST,
+          position: 0,
+          applicationUniversalIdentifier: APP_UID,
+          now: NOW,
+        }),
+        roleUniversalIdentifiers: [],
+      }),
+    ),
+    renamedProperties: {},
+    // The workspace orders its channels; a definition places a new one last
+    workspaceLocalProperties: ['position'],
     knownGaps: {},
   },
 ];

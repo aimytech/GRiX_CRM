@@ -1,18 +1,16 @@
-import { type LinkedinHistoryConversationLimit } from 'src/types/linkedin-history-conversation-limit.type';
 import { type LinkedinHistoryImportErrorCode } from 'src/types/linkedin-history-import-error-code.type';
 import { type LinkedinImportPolicy } from 'src/types/linkedin-import-policy.type';
 
 export type LinkedinHistoryImportState = {
   runId: string;
   importPolicy: LinkedinImportPolicy;
-  conversationLimit?: LinkedinHistoryConversationLimit;
-  status: 'IMPORTING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+  conversationLimit?: number;
+  status:
+    'IMPORTING' | 'COMPLETED' | 'PARTIALLY_FAILED' | 'FAILED' | 'CANCELLED';
   importedConversationCount: number;
   processedConversationCount: number;
+  failedConversationCount?: number;
   totalConversationCount?: number;
-  chunkCount?: number;
-  plannedChunkCount?: number;
-  plannedConversationCount?: number;
   startedAt: string;
   resumeAt?: string;
   finishedAt?: string;

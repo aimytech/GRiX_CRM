@@ -1,5 +1,4 @@
 import {
-  FeatureFlagKey,
   type ObjectRecordsOperationType,
   type ObjectRecordsPermissions,
 } from 'twenty-shared/types';
@@ -8,11 +7,13 @@ import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-enti
 import { addFlatEntityToFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/add-flat-entity-to-flat-entity-maps-or-throw.util';
 import { getFlatObjectMetadataMock } from 'src/engine/metadata-modules/flat-object-metadata/__mocks__/get-flat-object-metadata.mock';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
-import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/constants/no-role-records-permissions.constant';
+import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/internal/constants/no-role-records-permissions.constant';
 import { buildPrincipalsRelatedRecordPathAccessGroupsOrThrow } from 'src/engine/permissions/internal/access-group/utils/build-principals-related-record-path-access-groups-or-throw.util';
 import { type ResolvedRelatedRecordPath } from 'src/engine/permissions/internal/related-record-path/types/resolved-related-record-path.type';
 import { resolveRelatedRecordPaths } from 'src/engine/permissions/internal/related-record-path/utils/resolve-related-record-paths.util';
 import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
+import { withComputedRecordPermissions } from 'src/engine/permissions/internal/combine/utils/__tests__/utils/with-computed-record-permissions.util';
+import { withRlsWorkspaceMemberPredicates } from 'src/engine/permissions/internal/rls/utils/with-rls-workspace-member-predicates.util';
 
 jest.mock(
   'src/engine/permissions/internal/related-record-path/utils/resolve-related-record-paths.util',
@@ -69,7 +70,7 @@ const salesMember: PermissionsPrincipalsWithRolesContext = {
   workspaceId: 'workspace-id',
   mainPrincipal: {
     type: 'workspaceMember',
-    roleId: 'sales',
+    roleIds: ['sales'],
     workspaceMemberId: 'member-id',
   },
   applicationPrincipal: { type: 'customApplication' },
@@ -78,13 +79,11 @@ const salesMember: PermissionsPrincipalsWithRolesContext = {
 const buildPrincipalsAccessGroupObjectMetadataIds = ({
   isCompanyAttachmentsPathInherent = false,
   objectNamesWithRlsRule = ['company'],
-  isAccessGroupsEnabled = true,
   operationType = 'read',
   principals = salesMember,
 }: {
   isCompanyAttachmentsPathInherent?: boolean;
   objectNamesWithRlsRule?: string[];
-  isAccessGroupsEnabled?: boolean;
   operationType?: ObjectRecordsOperationType;
   principals?: PermissionsPrincipalsWithRolesContext;
 } = {}) => {
@@ -98,14 +97,12 @@ const buildPrincipalsAccessGroupObjectMetadataIds = ({
   ]);
 
   return buildPrincipalsRelatedRecordPathAccessGroupsOrThrow({
-    request: {
+    request: withComputedRecordPermissions({
       principals,
       flatObjectMetadata: ATTACHMENT,
       operationType,
-      metadataMaps: {
-        featureFlagsMap: {
-          [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: isAccessGroupsEnabled,
-        },
+      metadataMaps: withRlsWorkspaceMemberPredicates({
+        featureFlagsMap: {},
         rolesPermissions: {
           sales: {
             ...NO_ROLE_RECORDS_PERMISSIONS,
@@ -127,8 +124,8 @@ const buildPrincipalsAccessGroupObjectMetadataIds = ({
         flatObjectMetadataMaps,
         flatFieldMetadataMaps: createEmptyFlatEntityMaps(),
         flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
-      },
-    },
+      }),
+    }),
     workspaceMembers: [],
     flatFieldMetadataMaps: createEmptyFlatEntityMaps(),
   }).map(({ objectMetadataId }) => objectMetadataId);
@@ -169,14 +166,6 @@ describe('buildPrincipalsRelatedRecordPathAccessGroupsOrThrow', () => {
     expect(
       buildPrincipalsAccessGroupObjectMetadataIds({
         objectNamesWithRlsRule: [],
-      }),
-    ).toEqual([]);
-  });
-
-  it('should hold no group when access groups are disabled', () => {
-    expect(
-      buildPrincipalsAccessGroupObjectMetadataIds({
-        isAccessGroupsEnabled: false,
       }),
     ).toEqual([]);
   });

@@ -32,7 +32,7 @@ import { currentUserWorkspaceState } from '@/auth/states/currentUserWorkspaceSta
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { returnToPathState } from '@/auth/states/returnToPathState';
-import { clearSessionLocalStorageKeys } from '@/auth/utils/clearSessionLocalStorageKeys';
+import { clearAllSessionLocalStorageKeys } from '@/auth/utils/clearAllSessionLocalStorageKeys';
 import { broadcastSignOutToOtherTabs } from '@/auth/utils/crossTabSignOut';
 import { clearSessionGeneration } from '@/auth/utils/clearSessionGeneration';
 import { isValidReturnToPath } from '@/auth/utils/isValidReturnToPath';
@@ -59,7 +59,10 @@ import { useOrigin } from '@/domain-manager/hooks/useOrigin';
 import { useRedirect } from '@/domain-manager/hooks/useRedirect';
 import { useRedirectToWorkspaceDomain } from '@/domain-manager/hooks/useRedirectToWorkspaceDomain';
 import { isChooseWorkspaceActionRequested } from '@/auth/utils/isChooseWorkspaceActionRequested';
+import { isCreateNewWorkspaceActionRequested } from '@/auth/utils/isCreateNewWorkspaceActionRequested';
 import { useLoadCurrentUser } from '@/users/hooks/useLoadCurrentUser';
+import { closeWebPushNotificationsAndUnsubscribe } from '@/web-push/utils/closeWebPushNotificationsAndUnsubscribe';
+import { updateAppBadge } from '@/web-push/utils/updateAppBadge';
 import { i18n } from '@lingui/core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SOURCE_LOCALE } from 'twenty-shared/translations';
@@ -67,6 +70,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { getWorkspaceUrl } from '~/utils/getWorkspaceUrl';
 import { isGraphqlErrorOfType } from '~/utils/is-graphql-error-of-type.util';
+import { logError } from '~/utils/logError';
 import { useStore } from 'jotai';
 
 export const useAuth = () => {
@@ -124,7 +128,7 @@ export const useAuth = () => {
 
   const navigate = useNavigate();
 
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback(async () => {
     // The assign below is the only navigation: keep the redirect effect from racing it to the sign-in page.
     store.set(isAppEffectRedirectEnabledState.atom, false);
     sessionStorage.clear();
@@ -134,8 +138,8 @@ export const useAuth = () => {
     store.set(currentWorkspaceMemberState.atom, null);
     store.set(currentUserWorkspaceState.atom, null);
     clearSessionGeneration();
-    clearSessionLocalStorageKeys();
     setLastAuthenticateWorkspaceDomain(null);
+    await clearAllSessionLocalStorageKeys();
     window.location.assign(AppPath.SignInUp);
   }, [store, setLastAuthenticateWorkspaceDomain]);
 
@@ -147,12 +151,10 @@ export const useAuth = () => {
       const availableWorkspacesCount =
         countAvailableWorkspaces(availableWorkspaces);
 
-      // Set by the in-app "Create Workspace" entry point to skip workspace selection.
-      const wantsToCreateNewWorkspace =
-        new URLSearchParams(window.location.search).get('action') ===
-        'create-new-workspace';
-
-      if (availableWorkspacesCount === 0 || wantsToCreateNewWorkspace) {
+      if (
+        availableWorkspacesCount === 0 ||
+        isCreateNewWorkspaceActionRequested()
+      ) {
         await apolloClient.query({
           query: GetWorkspaceCreationDefaultsDocument,
         });
@@ -465,8 +467,11 @@ export const useAuth = () => {
       store.set(isPendingServerSignOutState.atom, false);
     } catch {}
 
+    await closeWebPushNotificationsAndUnsubscribe().catch(logError);
+    await updateAppBadge(0).catch(logError);
+
     broadcastSignOutToOtherTabs();
-    clearSession();
+    await clearSession();
   }, [clearSession, signOutMutation, store]);
 
   const handleCredentialsSignUpInWorkspace = useCallback(
@@ -508,7 +513,10 @@ export const useAuth = () => {
         throw new Error(doNotTranslate('No login token'));
       }
 
-      if (isEmailVerificationRequired) {
+      const { loginToken, workspace, isEmailVerified } =
+        signUpInWorkspaceResult.data.signUpInWorkspace;
+
+      if (isEmailVerificationRequired && !isEmailVerified) {
         setSearchParams({ email });
         setSignInUpStep(SignInUpStep.EmailVerification);
         return null;
@@ -516,26 +524,13 @@ export const useAuth = () => {
 
       if (isMultiWorkspaceEnabled) {
         return await redirectToWorkspaceDomain({
-          baseUrl: getWorkspaceUrl(
-            signUpInWorkspaceResult.data.signUpInWorkspace.workspace
-              .workspaceUrls,
-          ),
-          pathname: isEmailVerificationRequired
-            ? AppPath.SignInUp
-            : AppPath.Verify,
-          searchParams: {
-            ...(!isEmailVerificationRequired && {
-              loginToken:
-                signUpInWorkspaceResult.data.signUpInWorkspace.loginToken.token,
-            }),
-            email,
-          },
+          baseUrl: getWorkspaceUrl(workspace.workspaceUrls),
+          pathname: AppPath.Verify,
+          searchParams: { loginToken: loginToken.token, email },
         });
       }
 
-      await handleGetAuthTokensFromLoginToken(
-        signUpInWorkspaceResult.data?.signUpInWorkspace.loginToken.token,
-      );
+      await handleGetAuthTokensFromLoginToken(loginToken.token);
     },
     [
       signUpInWorkspace,

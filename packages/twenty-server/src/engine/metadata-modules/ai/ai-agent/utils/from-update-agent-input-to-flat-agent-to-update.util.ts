@@ -4,7 +4,7 @@ import {
   isDefined,
   trimAndRemoveDuplicatedWhitespacesFromObjectStringProperties,
 } from 'twenty-shared/utils';
-import { v4 } from 'uuid';
+import { v4, v7 } from 'uuid';
 
 import {
   AiException,
@@ -76,9 +76,10 @@ const computeAgentFlatRoleTargetToUpdate = ({
 
   return {
     flatRoleTargetToCreate: {
-      id: v4(),
+      id: v7(),
       roleId,
       roleUniversalIdentifier: flatRole.universalIdentifier,
+      isSystemSideEffect: false,
       userWorkspaceId: null,
       agentId: flatAgent.id,
       agentUniversalIdentifier: flatAgent.universalIdentifier,
@@ -201,6 +202,8 @@ export const fromUpdateAgentInputToFlatAgentToUpdate = ({
       workspaceCustomApplicationUniversalIdentifier,
     });
 
+  const { isPrivate } = rawUpdateAgentInput;
+
   const flatAgentToUpdate: FlatAgent = {
     ...mergeUpdateInExistingRecord({
       existing: existingFlatAgent,
@@ -208,6 +211,7 @@ export const fromUpdateAgentInputToFlatAgentToUpdate = ({
       update: updatedEditableProperties,
     }),
     overrides,
+    ...(isDefined(isPrivate) ? { isPrivate } : {}),
   };
 
   const {

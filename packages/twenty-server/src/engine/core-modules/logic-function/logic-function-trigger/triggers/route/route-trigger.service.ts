@@ -14,6 +14,10 @@ import { isUsageRefusedError } from 'src/engine/core-modules/billing/utils/is-us
 import { AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
 import { type RawAuthContext } from 'src/engine/core-modules/auth/types/raw-auth-context.type';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
+import {
+  getHostnameFromUrlOrUndefined,
+  isHostUnderPublicFunctionDomain,
+} from 'src/engine/core-modules/domain/domain-server-config/utils/public-function-domain.util';
 import { type WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import {
@@ -32,6 +36,7 @@ import {
   LogicFunctionExecutionException,
   LogicFunctionExecutionExceptionCode,
 } from 'src/engine/core-modules/logic-function/logic-function-executor/logic-function-executor.service';
+import { removeLogicFunctionErrorCauses } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/remove-logic-function-error-causes.util';
 import { CustomException } from 'src/utils/custom-exception';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
@@ -241,6 +246,8 @@ export class RouteTriggerService {
           return RouteTriggerExceptionCode.LOGIC_FUNCTION_NOT_FOUND;
         case LogicFunctionExceptionCode.LOGIC_FUNCTION_DISABLED:
           return RouteTriggerExceptionCode.FORBIDDEN_EXCEPTION;
+        case LogicFunctionExceptionCode.LOGIC_FUNCTION_WORKSPACE_SUSPENDED:
+          return RouteTriggerExceptionCode.WORKSPACE_SUSPENDED;
         case LogicFunctionExceptionCode.LOGIC_FUNCTION_DEPENDENCIES_SIZE_EXCEEDED:
           return RouteTriggerExceptionCode.LOGIC_FUNCTION_DEPENDENCIES_SIZE_EXCEEDED;
       }
@@ -255,7 +262,11 @@ export class RouteTriggerService {
   }: {
     request: Request;
     httpMethod: HTTPMethod;
-  }): Promise<{ response: RouteTriggerResponse; isPublicDomain: boolean }> {
+  }): Promise<{
+    response: RouteTriggerResponse;
+    isPublicDomain: boolean;
+    sandboxDocument: boolean;
+  }> {
     const { workspace, applicationId, isPublicDomain, authenticationContext } =
       await this.resolveRouteTriggerRequestContextOrFail(request);
 
@@ -358,11 +369,22 @@ export class RouteTriggerService {
 
     if (outcome.kind === 'userError') {
       throw new RouteTriggerException(
-        outcome.errorMessage,
+        removeLogicFunctionErrorCauses(outcome.errorMessage),
         RouteTriggerExceptionCode.ROUTE_TRIGGER_USER_UNCAUGHT_ERROR,
       );
     }
 
-    return { response: outcome.response, isPublicDomain };
+    const isSharedPublicDomain = isHostUnderPublicFunctionDomain({
+      host: request.get('host'),
+      publicDomainBaseHostname: getHostnameFromUrlOrUndefined(
+        this.twentyConfigService.get('PUBLIC_DOMAIN_URL'),
+      ),
+    });
+
+    return {
+      response: outcome.response,
+      isPublicDomain,
+      sandboxDocument: !isPublicDomain || isSharedPublicDomain,
+    };
   }
 }

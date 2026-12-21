@@ -757,6 +757,18 @@ File bytes go straight to the upload URLs the server returns, without the CLI's
 credentials. Each file is checked against the build's size and SHA-256 before
 anything is uploaded.
 
+Before requesting upload URLs, the CLI asks the server for the files it already
+stores and their SHA-256, and leaves out the ones whose checksum matches the
+build. The summary reports them as unchanged. An older server that does not have
+this lookup gets every file, and so does an application whose list of stored
+files is larger than a response can be (16 MiB, about 100,000 files); any other
+failure of the lookup stops the apply before anything is uploaded.
+
+The stored checksum is never the client's: the server reads it from storage once
+the upload is promoted to its final path. S3 computes it on that copy, and local
+storage hashes the file. A storage backend that does not hash its copies stores
+none, and its files upload on every apply.
+
 ### Record the pull baseline
 
 After an acknowledged sync, the CLI fetches the workspace ID and fresh
@@ -803,6 +815,10 @@ files may be incomplete: fix the problem, then run `twenty app generate-client`,
 which regenerates the client without syncing again. Ctrl+C exits with 130 and
 reports the step it interrupted.
 
+Apply and dev record component and logic function definitions from the manifest
+just synced. They fetch the other baseline metadata without downloading source
+files again.
+
 Remote changes made between the plan and the sync can change what the sync does.
 Remote changes between the acknowledged sync and the export can also enter the
 saved baseline without appearing in local source; this is not an atomic server
@@ -827,8 +843,24 @@ apply.
 
 The CLI watches the app folder and the external local files read by definition
 loading, bundling and typechecking, including linked packages and extended
-TypeScript configs. Relative imports of missing external files watch the nearest
-existing parent, so creating the file can recover a failed build.
+TypeScript configs. Existing external paths use native filesystem events.
+Watchers reattach after atomic saves. Missing or deleted paths use exact-path
+recovery checks once per second, stopped as soon as native watching resumes.
+Recovery does not expand into parent directories.
+Relative imports of missing external files observe the nearest allowed directory
+to recover when the file is created.
+
+Home and temporary directory roots, their ancestors and filesystem roots are
+excluded from automatic directory observation, including symlink aliases.
+Known files in those locations remain watched. If an unresolved import needs an
+excluded directory, dev prints `WATCH_SCOPE_LIMITED`; after fixing the import,
+edit an app file or restart dev.
+
+Use `twenty app dev --verbose` to list the app folder, external files, shallow
+external directories and excluded directories. The list appears after the first
+build attempt and whenever those paths change, including after a failed build.
+With `--format ndjson`, `watch-scope` progress events include `appPath`,
+`filePaths`, `directoryPaths` and `excludedDirectoryPaths`.
 
 The last successful input graph stays watched after a failure. `.git`,
 `.twenty`, `node_modules`, root `dist`, editor temporary files and `.DS_Store`
@@ -952,18 +984,19 @@ dependencies automatically.
 
 ### What is restored
 
-| Content                             | Local result                                                           | Limits                                                                         |
-| ----------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Supported metadata and translations | App definitions and locale catalogs                                    | Unsupported metadata is reported, not regenerated                              |
-| Workflows                           | `defineWorkflow` files in `src/workflows`                              | Unsupported steps or references leave the local file intact                    |
-| Skills and agents                   | `defineSkill` and `defineAgent` files in `src/skills` and `src/agents` | Definitions the server cannot reproduce become coverage gaps                   |
-| Front component entry source        | Original TSX, preserving identifiers and supported widget references   | Missing source becomes a coverage gap; imported local files are not pulled yet |
-| Dependencies                        | `package.json` and `yarn.lock` at the project root                     | Only the stored `dependencies` pair is restored                                |
-| Public assets                       | Exact image, font and other asset bytes under `public/`                | Only `public-asset` files with safe paths are accepted                         |
+| Content                             | Local result                                                           | Limits                                                                                            |
+| ----------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Supported metadata and translations | App definitions and locale catalogs                                    | Unsupported metadata is reported, not regenerated                                                 |
+| Workflows                           | `defineWorkflow` files in `src/workflows`                              | Unsupported steps or references leave the local file intact                                       |
+| Skills and agents                   | `defineSkill` and `defineAgent` files in `src/skills` and `src/agents` | Definitions the server cannot reproduce become coverage gaps                                      |
+| Front component source              | Original TSX, preserving identifiers and supported widget references   | Inventoried local imports, configs and assets are restored; missing source becomes a coverage gap |
+| Logic function source               | Original definitions, handlers and inventoried local imports           | Requires a source inventory from the current CLI; missing or stale sources become coverage gaps   |
+| Dependencies                        | `package.json` and `yarn.lock` at the project root                     | Only the stored `dependencies` pair is restored                                                   |
+| Public assets                       | Exact image, font and other asset bytes under `public/`                | Only `public-asset` files with safe paths are accepted                                            |
 
-Logic-function source is not exported yet. Only declared front component source
-paths are accepted. Record attachments and other file categories are refused
-before writing. Each export response is limited to 16 MiB.
+Only declared frontend component and logic function source paths are accepted.
+Record attachments and other file categories are refused before writing. Each
+export response is limited to 16 MiB.
 
 A workflow changed in the workflow builder is normally a coverage gap. The
 workspace custom application is the exception: its workflows are pulled from
@@ -971,10 +1004,17 @@ their active version, and apply publishes changed definitions as new versions.
 An agent on more than one role is another example of a coverage gap. These gaps
 preserve the corresponding local files.
 
-Front component imports are preserved. Restore missing imported files and
-install dependencies before building or applying. If exported `package.json`
-omits `twenty-sdk`, as the workspace custom application does, pull keeps the
-local SDK dependency. The installed generated client is left alone.
+Frontend component and logic function imports keep their original paths. New
+deployments include local helpers, type declarations, TypeScript configs, CSS
+and imported assets; shared files are restored once. Older frontend deployments
+without an inventory still export only the entry file. Logic functions without
+an inventory remain coverage gaps until the application is applied with the
+current CLI. Changes made to a function's stored metadata after that apply also
+produce a coverage gap, so pull does not silently restore an outdated trigger
+or timeout. Files no longer inventoried stay untouched locally. Install
+dependencies before building or applying. If exported `package.json` omits
+`twenty-sdk`, as the workspace custom application does, pull keeps the local
+SDK dependency. The installed generated client is left alone.
 
 Run `yarn install` after pulling dependency changes into an existing project.
 
@@ -990,12 +1030,12 @@ workspace UUID and application UUID.
 | --------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Matching baseline, unchanged workspace entity                         | Keep local source                                          |
 | Matching baseline, changed workspace entity                           | Write remote definition and report overwritten local edits |
-| Matching baseline, confirmed remote entity deletion                   | Remove its local definition                                |
+| Matching baseline, entity deleted or made private in the workspace    | Remove its definition (plus Code-step files for workflows) |
 | No matching baseline                                                  | Keep local-only definitions; do not infer deletions        |
 | Coverage gap, unreadable definition or local-only nested entity       | Preserve and report it                                     |
 | Dependency, public asset or front component source unchanged remotely | Keep local edits                                           |
 | Dependency, public asset or front component source changed remotely   | Replace it and report overwritten local edits              |
-| File absent from remote export                                        | Leave the local file untouched                             |
+| Dependency or public asset omitted, or import removed from inventory  | Leave the local file untouched                             |
 
 Coverage gaps do not need `--force` or a partial-mode opt-in. JSON includes
 `coverage`, `skipped`, `unreadableRelativePaths`, `localOnlyRelativePaths` and

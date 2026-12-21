@@ -2,7 +2,7 @@
 # Base image
 # ===========================================================================
 
-FROM node:26.13.1-alpine3.23@sha256:39d8c143e60e99ae98f014bebea1e72fc96d3c9bdf9504bc3a27af5c05bfa39f AS node-base
+FROM node:26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS node-base
 
 # Node 26 images no longer bundle Yarn; run the release pinned in .yarnrc.yml.
 RUN printf '%s\n' '#!/bin/sh' 'exec node "/app/$(sed -n "s/^yarnPath: //p" /app/.yarnrc.yml)" "$@"' \
@@ -51,21 +51,29 @@ RUN yarn workspaces focus twenty-monorepo twenty-server twenty-emails twenty-sha
 
 FROM server-deps AS twenty-server-build
 
+ARG SKIP_LINGUI_EXTRACT=false
+
 COPY ./packages/twenty-emails /app/packages/twenty-emails
 COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
 COPY ./packages/twenty-server /app/packages/twenty-server
 
-RUN npx nx run twenty-server:lingui:extract && \
-    npx nx run twenty-server:lingui:compile && \
-    npx nx run twenty-emails:lingui:extract && \
-    npx nx run twenty-emails:lingui:compile
+# SKIP_LINGUI_EXTRACT=true skips extract (heavy in slow/emulated builders); run compile on host first for GRiX deploy builds.
+RUN if [ "$SKIP_LINGUI_EXTRACT" = "true" ]; then \
+      npx nx run twenty-server:lingui:compile && \
+      npx nx run twenty-emails:lingui:compile; \
+    else \
+      npx nx run twenty-server:lingui:extract && \
+      npx nx run twenty-server:lingui:compile && \
+      npx nx run twenty-emails:lingui:extract && \
+      npx nx run twenty-emails:lingui:compile; \
+    fi
 
 RUN npx nx run twenty-server:build
 
 # Clean server build output (type declarations and compiled tests are not needed at runtime;
 # source maps are kept because twenty-infra extracts them from the image for Sentry uploads)
-RUN find /app/packages/twenty-server/dist -name '*.d.ts' -delete \
+RUN find /app/packages/twenty-server/dist -name '*.d.ts' -not -path '/app/packages/twenty-server/dist/assets/twenty-client-sdk/*' -delete \
  && rm -rf /app/packages/twenty-server/dist/packages/twenty-server/test
 
 RUN yarn workspaces focus --production twenty-emails twenty-shared twenty-client-sdk twenty-server
@@ -73,14 +81,20 @@ RUN yarn workspaces focus --production twenty-emails twenty-shared twenty-client
 
 FROM front-deps AS twenty-front-build
 
+ARG SKIP_LINGUI_EXTRACT=false
+
 COPY ./packages/twenty-front /app/packages/twenty-front
 COPY ./packages/twenty-front-component-renderer /app/packages/twenty-front-component-renderer
 COPY ./packages/twenty-ui /app/packages/twenty-ui
 COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-sdk /app/packages/twenty-sdk
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
-RUN npx nx run twenty-front:lingui:extract && \
-    npx nx run twenty-front:lingui:compile
+RUN if [ "$SKIP_LINGUI_EXTRACT" = "true" ]; then \
+      npx nx run twenty-front:lingui:compile; \
+    else \
+      npx nx run twenty-front:lingui:extract && \
+      npx nx run twenty-front:lingui:compile; \
+    fi
 # To skip the memory-intensive frontend build, pre-build on the host:
 #   npx nx build twenty-front
 # The check below will use packages/twenty-front/build/ if it already exists.
@@ -108,7 +122,8 @@ RUN apk add --no-cache \
     'nghttp2-libs>=1.69.0-r0' \
     'libcrypto3>=3.5.8-r0' \
     'libssl3>=3.5.8-r0' \
-    'postgresql18-client>=18.5-r0' \
+    'postgresql18-client>=18.7-r0' \
+    'zlib>=1.4-r0' \
     'jq>=1.8.2-r0'
 
 COPY ./packages/twenty-docker/twenty/entrypoint.sh /app/entrypoint.sh
@@ -210,7 +225,7 @@ USER 1000
 #   docker build --target twenty-app-dev -f packages/twenty-docker/twenty/Dockerfile .
 # ===========================================================================
 
-FROM alpine:3.20 AS s6-fetch
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS s6-fetch
 ARG S6_OVERLAY_VERSION=3.2.0.2
 ARG TARGETARCH
 RUN if [ "$TARGETARCH" = "arm64" ]; then echo "aarch64" > /tmp/s6arch; \

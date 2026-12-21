@@ -18,10 +18,15 @@ import { createOneRole } from 'test/integration/metadata/suites/role/utils/creat
 import { deleteOneRole } from 'test/integration/metadata/suites/role/utils/delete-one-role.util';
 import { findOneRoleByLabel } from 'test/integration/metadata/suites/role/utils/find-one-role-by-label.util';
 import { updateWorkspaceMemberRole } from 'test/integration/metadata/suites/role/utils/update-workspace-member-role.util';
+import {
+  grantRoleWideAccessToChannelObjects,
+  revokeRoleWideAccessToChannelObjects,
+} from 'test/integration/utils/role-wide-access-to-channel-objects.util';
 import { type Manifest } from 'twenty-shared/application';
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   ConnectedAccountProvider,
+  FieldActorSource,
   MessageChannelType,
   MessageChannelVisibility,
   MessageParticipantRole,
@@ -226,6 +231,7 @@ type AppMessagePayload = {
   subject?: string;
   text: string;
   receivedAt: string;
+  isEdited?: boolean;
   participants: AppMessageParticipantPayload[];
   folderExternalIds?: string[];
   attachments?: { fileId: string; label: string }[];
@@ -410,6 +416,33 @@ describe('app message channels API (e2e)', () => {
     return folder;
   };
 
+  const findCreators = ({
+    table,
+    where,
+    id,
+  }: {
+    table: string;
+    where: string;
+    id: string;
+  }): Promise<{ createdBySource: string; createdByContext: unknown }[]> =>
+    globalThis.testDataSource.query(
+      `SELECT "createdBySource", "createdByContext" FROM "${WORKSPACE_SCHEMA}"."${table}" WHERE ${where}`,
+      [id],
+    );
+
+  const expectCreatedByApplication = (
+    creators: { createdBySource: string; createdByContext: unknown }[],
+  ) => {
+    expect(creators.length).toBeGreaterThan(0);
+
+    for (const creator of creators) {
+      expect(creator).toEqual({
+        createdBySource: FieldActorSource.APPLICATION,
+        createdByContext: { applicationId: owningApplicationDbId },
+      });
+    }
+  };
+
   const findLinkedFolderIds = async (messageId: string): Promise<string[]> => {
     const rows: { messageFolderId: string }[] =
       await globalThis.testDataSource.query(
@@ -438,6 +471,7 @@ describe('app message channels API (e2e)', () => {
   };
 
   beforeAll(async () => {
+    await grantRoleWideAccessToChannelObjects();
     for (const { appId, roleId, providerId, sourcePath } of [
       {
         appId: OWNING_APP_ID,
@@ -620,6 +654,7 @@ describe('app message channels API (e2e)', () => {
         applicationUniversalIdentifier: appId,
       });
     }
+    await revokeRoleWideAccessToChannelObjects();
   }, 120000);
 
   describe('createAppMessageChannel', () => {
@@ -835,6 +870,41 @@ describe('app message channels API (e2e)', () => {
       });
     });
 
+    it('records the application as the creator of the records it ingests', async () => {
+      const channel = await createChannelOrThrow();
+
+      const response = await ingest({
+        messageChannelId: channel.id,
+        messages: [
+          buildMessage({
+            externalId: `msg-${uuidv4()}`,
+            threadExternalId: `thread-${uuidv4()}`,
+            senderHandle: 'candidate@linkedin.test',
+          }),
+        ],
+      });
+
+      const [{ messageId, messageThreadId }] =
+        response.body.data.ingestAppMessages.messages;
+
+      for (const target of [
+        { table: 'message', where: 'id = $1', id: messageId },
+        { table: 'messageThread', where: 'id = $1', id: messageThreadId },
+        {
+          table: 'messageParticipant',
+          where: '"messageId" = $1',
+          id: messageId,
+        },
+        {
+          table: 'messageChannelMessageAssociation',
+          where: '"messageId" = $1',
+          id: messageId,
+        },
+      ]) {
+        expectCreatedByApplication(await findCreators(target));
+      }
+    });
+
     it('exposes the app channel on the timeline threads of the matched person', async () => {
       const channel = await createChannelOrThrow();
       const personId = uuidv4();
@@ -911,7 +981,7 @@ describe('app message channels API (e2e)', () => {
       }
     });
 
-    it('returns no channel for a message thread the user cannot read', async () => {
+    it('returns the channel of a message thread the role cannot read, through the base access role', async () => {
       const channel = await createChannelOrThrow();
 
       const ingestResponse = await ingest({
@@ -1000,7 +1070,9 @@ describe('app message channels API (e2e)', () => {
         const restrictedResponse = await queryThreadChannelAsJony();
 
         expect(restrictedResponse.body.errors).toBeUndefined();
-        expect(restrictedResponse.body.data.getMessageThreadChannel).toBeNull();
+        expect(restrictedResponse.body.data.getMessageThreadChannel).toEqual(
+          readableResponse.body.data.getMessageThreadChannel,
+        );
       } finally {
         await updateWorkspaceMemberRole({
           expectToFail: false,
@@ -1043,6 +1115,72 @@ describe('app message channels API (e2e)', () => {
       );
 
       expect(Number(count)).toBe(1);
+    });
+
+    it('replaces the text of a message re-ingested as edited, and keeps it on a later plain redelivery', async () => {
+      const channel = await createChannelOrThrow();
+      const threadExternalId = `thread-${uuidv4()}`;
+      const original = buildMessage({
+        externalId: 'edited',
+        threadExternalId,
+        senderHandle: 'candidate@linkedin.test',
+      });
+
+      const first = await ingest({
+        messageChannelId: channel.id,
+        messages: [original],
+      });
+      const edited = await ingest({
+        messageChannelId: channel.id,
+        messages: [
+          { ...original, text: 'Hi there, typo fixed', isEdited: true },
+        ],
+      });
+      const redelivered = await ingest({
+        messageChannelId: channel.id,
+        messages: [original],
+      });
+
+      expect(edited.body.errors).toBeUndefined();
+      expect(redelivered.body.errors).toBeUndefined();
+
+      const [{ messageId }] = first.body.data.ingestAppMessages.messages;
+
+      expect(edited.body.data.ingestAppMessages.messages[0].messageId).toBe(
+        messageId,
+      );
+      expect(
+        await globalThis.testDataSource.query(
+          `SELECT text, "isEdited" FROM "${WORKSPACE_SCHEMA}"."message" WHERE id = $1`,
+          [messageId],
+        ),
+      ).toEqual([{ text: 'Hi there, typo fixed', isEdited: true }]);
+    });
+
+    it('stores a message first ingested as edited with its flag', async () => {
+      const channel = await createChannelOrThrow();
+
+      const response = await ingest({
+        messageChannelId: channel.id,
+        messages: [
+          {
+            ...buildMessage({
+              externalId: 'edited-before-import',
+              threadExternalId: `thread-${uuidv4()}`,
+              senderHandle: 'candidate@linkedin.test',
+            }),
+            isEdited: true,
+          },
+        ],
+      });
+
+      expect(response.body.errors).toBeUndefined();
+      expect(
+        await globalThis.testDataSource.query(
+          `SELECT "isEdited" FROM "${WORKSPACE_SCHEMA}"."message" WHERE id = $1`,
+          [response.body.data.ingestAppMessages.messages[0].messageId],
+        ),
+      ).toEqual([{ isEdited: true }]);
     });
 
     it('derives direction from the sender, matching the handle case-insensitively', async () => {
@@ -1274,6 +1412,13 @@ describe('app message channels API (e2e)', () => {
       expect(await findStoredAttachmentFileIds(ingested.messageId)).toEqual([
         firstFileId,
       ]);
+      expectCreatedByApplication(
+        await findCreators({
+          table: 'attachment',
+          where: '"targetMessageId" = $1',
+          id: ingested.messageId,
+        }),
+      );
 
       const redelivered = await ingest({
         messageChannelId: channel.id,
@@ -1646,6 +1791,13 @@ describe('app message channels API (e2e)', () => {
       const [{ messageId }] = first.body.data.ingestAppMessages.messages;
 
       expect(await findLinkedFolderIds(messageId)).toEqual([supportFolder.id]);
+      expectCreatedByApplication(
+        await findCreators({
+          table: 'messageChannelMessageAssociationMessageFolder',
+          where: `"messageChannelMessageAssociationId" IN (SELECT id FROM "${WORKSPACE_SCHEMA}"."messageChannelMessageAssociation" WHERE "messageId" = $1)`,
+          id: messageId,
+        }),
+      );
 
       const second = await ingest({
         messageChannelId: channel.id,

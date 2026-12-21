@@ -1,7 +1,7 @@
 import { PermissionFlagType } from 'twenty-shared/constants';
 import { type ObjectRecordsPermissions } from 'twenty-shared/types';
 
-import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/constants/no-role-records-permissions.constant';
+import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/internal/constants/no-role-records-permissions.constant';
 import { fromUserWorkspacePermissionsToUserWorkspacePermissionsDto } from 'src/engine/metadata-modules/role/utils/fromUserWorkspacePermissionsToUserWorkspacePermissionsDto';
 
 const OBJECT_METADATA_ID = 'object-metadata-id';
@@ -31,6 +31,7 @@ const toDto = (objectRecordsPermissions: ObjectRecordsPermissions) =>
       objects: { [OBJECT_METADATA_ID]: objectRecordsPermissions },
     },
     permissionFlags: buildPermissionFlags(),
+    objectMetadataIdsWithReadableRecords: new Set(),
   }).objectRecordsPermissions?.[0];
 
 describe('fromUserWorkspacePermissionsToUserWorkspacePermissionsDto', () => {

@@ -1,8 +1,28 @@
 import { t } from '@lingui/core/macro';
+import { isNonEmptyString } from '@sniptt/guards';
 import { AppBasePath, AppPath, SettingsPath } from 'twenty-shared/types';
 
+export const DEFAULT_PAGE_TITLE = 'GRIX CRM';
+
+export const getWorkspacePageTitleFallback = ({
+  currentWorkspaceDisplayName,
+  publicWorkspaceDisplayName,
+}: {
+  currentWorkspaceDisplayName?: string | null;
+  publicWorkspaceDisplayName?: string | null;
+}): string => {
+  if (isNonEmptyString(currentWorkspaceDisplayName)) {
+    return currentWorkspaceDisplayName;
+  }
+
+  if (isNonEmptyString(publicWorkspaceDisplayName)) {
+    return publicWorkspaceDisplayName;
+  }
+
+  return DEFAULT_PAGE_TITLE;
+};
+
 enum SettingsPathPrefixes {
-  Accounts = `${AppBasePath.Settings}/${SettingsPath.Accounts}`,
   AppPreferences = `${AppBasePath.Settings}/${SettingsPath.AppPreferences}`,
   Billing = `${AppBasePath.Settings}/${SettingsPath.Billing}`,
   Partner = `${AppBasePath.Settings}/${SettingsPath.Partner}`,
@@ -26,7 +46,10 @@ const getPathnameOrPrefix = (pathname: string) => {
   return pathname;
 };
 
-export const getPageTitleFromPath = (pathname: string): string => {
+export const getPageTitleFromPath = (
+  pathname: string,
+  defaultTitle: string = DEFAULT_PAGE_TITLE,
+): string => {
   const pathnameOrPrefix = getPathnameOrPrefix(pathname);
   switch (pathnameOrPrefix) {
     case AppPath.Verify:
@@ -41,8 +64,6 @@ export const getPageTitleFromPath = (pathname: string): string => {
       return t`Create Profile`;
     case SettingsPathPrefixes.Experience:
       return t`Experience - Settings`;
-    case SettingsPathPrefixes.Accounts:
-      return t`Account - Settings`;
     case SettingsPathPrefixes.AppPreferences:
       return t`Apps preferences - Settings`;
     case SettingsPathPrefixes.Billing:
@@ -66,6 +87,6 @@ export const getPageTitleFromPath = (pathname: string): string => {
     case SettingsPathPrefixes.Community:
       return t`Community - Settings`;
     default:
-      return 'GRIX CRM';
+      return defaultTitle;
   }
 };
