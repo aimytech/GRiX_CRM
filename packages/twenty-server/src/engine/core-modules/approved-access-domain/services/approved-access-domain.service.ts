@@ -140,7 +140,7 @@ export class ApprovedAccessDomainService {
 
     await this.emailService.send({
       from: {
-        name: `${senderName.firstName} ${senderName.lastName} (via GRIX CRM)`,
+        name: `${senderName.firstName} ${senderName.lastName} (via Aimy)`,
         address: this.twentyConfigService.get('EMAIL_FROM_ADDRESS'),
       },
       to,

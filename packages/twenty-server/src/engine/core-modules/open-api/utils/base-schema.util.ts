@@ -12,7 +12,7 @@ export const baseSchema = (
   return {
     openapi: '3.1.1',
     info: {
-      title: 'GRIX CRM Api',
+      title: 'Aimy Api',
       description: `Use this page to explore and call the **REST API**.
 
 ## Authentication
@@ -106,7 +106,7 @@ order_by=id[AscNullsFirst],createdAt[DescNullsLast]
 ## Usage with LLMs
 
 The recommended way to give an LLM agent (Claude Desktop, Cursor, Windsurf, …)
-access to your workspace is the **GRIX CRM MCP server**, not this OpenAPI schema.
+access to your workspace is the **Aimy MCP server**, not this OpenAPI schema.
 The MCP server exposes typed tools the agent can call directly with proper
 header-based auth (OAuth or API key), no tokens in URLs.
 
@@ -159,7 +159,7 @@ curl -H 'Authorization: Bearer <token>' \\
       },
     ],
     externalDocs: {
-      description: 'Find out more about **GRIX CRM**',
+      description: 'Find out more about **Aimy**',
       url: 'https://twenty.com',
     },
     paths: { [`/open-api/${schemaName}`]: computeOpenApiPath(serverUrl) },

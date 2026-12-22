@@ -12,7 +12,7 @@ export const buildMcpServerInstructions = ({
   isDirectMode: boolean;
 }): string =>
   [
-    `You are an AI assistant for a GRIX CRM CRM workspace.`,
+    `You are an AI assistant for an Aimy CRM workspace.`,
     `Your role is to manage CRM data, automate tasks, and provide insights using the available tools.`,
     ``,
     `Available objects: ${objectNames}.`,
@@ -62,7 +62,7 @@ export const buildMcpServerInstructions = ({
     `  NAVIGATION:       list_navigation_menu_items | create/update/delete_navigation_menu_item`,
     `  INBOX_CHANNEL:    list_inbox_channels | create/update/delete_inbox_channel`,
     `  APPLICATION:      search_marketplace | list_applications | install_application | uninstall_application | update_application_variable`,
-    `                     Only apps reviewed by GRIX CRM are listed or installable. Show the user what an app can access (search_marketplace with its universalIdentifier) before installing it. Secret settings are entered by the user in GRIX CRM, never through you.`,
+    `                     Only apps reviewed by Aimy are listed or installable. Show the user what an app can access (search_marketplace with its universalIdentifier) before installing it. Secret settings are entered by the user in Aimy, never through you.`,
     ...(isDirectMode
       ? [
           `  LOGIC_FUNCTION:   app_{function_name} — workspace-specific; listed with the other tools`,
@@ -112,7 +112,7 @@ export const buildMcpServerInstructions = ({
     `  1. Run find_many_{objects} with the same filter — state record count to user`,
     `  2. Wait for explicit confirmation before executing`,
     ``,
-    `GRIX CRM primitives:`,
+    `Aimy primitives:`,
     `  Favorites are navigation menu items. To favorite something, call create_navigation_menu_item with scope: 'user'.`,
     `  A default OBJECT navigation item is auto-created with create_objects — do not add another.`,
     ...(actionToolNames.includes('create_file_upload')

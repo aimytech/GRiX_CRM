@@ -262,7 +262,7 @@ export class WorkspaceMigrationFlatEntityMapsService {
 
     if (!isDefined(twentyStandardApplicationId)) {
       throw new FlatEntityMapsException(
-        'GRIX CRM standard application not found in workspace',
+        'Aimy standard application not found in workspace',
         FlatEntityMapsExceptionCode.ENTITY_NOT_FOUND,
       );
     }

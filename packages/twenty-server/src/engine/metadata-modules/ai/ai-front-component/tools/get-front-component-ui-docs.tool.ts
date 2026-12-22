@@ -41,7 +41,7 @@ const getFrontComponentUiDocsInputSchema = z.strictObject({
   icon: 'IconLayoutGridAdd',
   isReadOnly: true,
   description:
-    'Read the existing GRIX CRM UI guides and API reference before writing a frontend component. Returns imports, composition rules, examples and props. Omit names to list available documentation. GRIX CRM supplies styles and ThemeProvider for previews and saved components.',
+    'Read the existing Aimy UI guides and API reference before writing a frontend component. Returns imports, composition rules, examples and props. Omit names to list available documentation. Aimy supplies styles and ThemeProvider for previews and saved components.',
 })
 export class GetFrontComponentUiDocsTool extends FrontComponentBuilderBaseTool<
   typeof getFrontComponentUiDocsInputSchema

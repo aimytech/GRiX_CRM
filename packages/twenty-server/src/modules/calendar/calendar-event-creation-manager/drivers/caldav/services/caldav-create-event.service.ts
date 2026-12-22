@@ -73,7 +73,7 @@ export class CalDavCreateEventService implements CalendarEventCreationDriver {
       const uid = uuid();
       const { timeZoneId, vTimezoneBlock } = toICalTimeZone(input.timeZone);
       const calendar = ical({
-        prodId: '//GRIX CRM//Calendar//EN',
+        prodId: '//Aimy//Calendar//EN',
         timezone: { name: null, generator: () => vTimezoneBlock },
       });
       const start = toCalendarEventTemporalDateTime({

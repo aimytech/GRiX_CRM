@@ -58,10 +58,14 @@ COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
 COPY ./packages/twenty-server /app/packages/twenty-server
 
-# SKIP_LINGUI_EXTRACT=true skips extract (heavy in slow/emulated builders); run compile on host first for GRiX deploy builds.
+# Lingui worker threads time out under QEMU; GRiX builds compile on the host first.
 RUN if [ "$SKIP_LINGUI_EXTRACT" = "true" ]; then \
-      npx nx run twenty-server:lingui:compile && \
-      npx nx run twenty-emails:lingui:compile; \
+      if [ ! -f /app/packages/twenty-server/src/engine/core-modules/i18n/locales/generated/en.ts ] || \
+         [ ! -f /app/packages/twenty-emails/src/locales/generated/en.ts ]; then \
+        echo "Missing host-compiled Lingui catalogs. Run packages/twenty-docker/scripts/build-grix-prod-image.sh." >&2; \
+        exit 1; \
+      fi; \
+      echo "Using host-compiled server/email Lingui catalogs"; \
     else \
       npx nx run twenty-server:lingui:extract && \
       npx nx run twenty-server:lingui:compile && \
@@ -90,7 +94,11 @@ COPY ./packages/twenty-shared /app/packages/twenty-shared
 COPY ./packages/twenty-sdk /app/packages/twenty-sdk
 COPY ./packages/twenty-client-sdk /app/packages/twenty-client-sdk
 RUN if [ "$SKIP_LINGUI_EXTRACT" = "true" ]; then \
-      npx nx run twenty-front:lingui:compile; \
+      if [ ! -f /app/packages/twenty-front/src/locales/generated/en.ts ]; then \
+        echo "Missing host-compiled Lingui catalogs. Run packages/twenty-docker/scripts/build-grix-prod-image.sh." >&2; \
+        exit 1; \
+      fi; \
+      echo "Using host-compiled front Lingui catalogs"; \
     else \
       npx nx run twenty-front:lingui:extract && \
       npx nx run twenty-front:lingui:compile; \

@@ -13,7 +13,7 @@ export const buildOAuthDiscoveryClientMetadata = ({
   serverUrl: string;
   frontendUrl: string;
 }): OAuthClientMetadata => ({
-  client_name: 'GRIX CRM',
+  client_name: 'Aimy',
   client_uri: TWENTY_WEBSITE_URL,
   logo_uri: new URL(TWENTY_LOGO_PATH, frontendUrl).toString(),
   software_id: 'twenty',

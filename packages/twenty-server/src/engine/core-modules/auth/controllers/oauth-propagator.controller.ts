@@ -60,7 +60,7 @@ export class OAuthPropagatorController {
 
     if (!isValidDomain) {
       throw new ForbiddenException(
-        `${redirectUrl.hostname} is not a valid GRIX CRM domain`,
+        `${redirectUrl.hostname} is not a valid Aimy domain`,
       );
     }
 

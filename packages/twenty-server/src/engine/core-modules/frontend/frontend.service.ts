@@ -231,7 +231,7 @@ export class FrontendService {
       response
         .status(503)
         .type('text')
-        .send('Unable to load GRIX CRM. Please try again.');
+        .send('Unable to load Aimy. Please try again.');
     }
   }
 }

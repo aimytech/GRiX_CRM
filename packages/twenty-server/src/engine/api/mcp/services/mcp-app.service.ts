@@ -60,7 +60,7 @@ export class McpAppService {
           name: 'front-component',
           title: 'Front component',
           description:
-            'A GRIX CRM front component, served as an MCP App for the tools that display it',
+            'An Aimy front component, served as an MCP App for the tools that display it',
           mimeType: RESOURCE_MIME_TYPE,
         },
       ],

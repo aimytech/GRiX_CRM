@@ -7,7 +7,7 @@ set -euo pipefail
 #   sudo bash stg-redeploy-from-image-tar.sh /tmp/twenty-grix-stg-20251116.tar.gz grix-stg-20251116
 #
 # Expects: docker-compose.yml + .env in the current directory (or set DEPLOY_DIR).
-# .env should include SERVER_URL=https://crm.dev.grixsales.com and image tag via TAG=.
+# .env should include SERVER_URL=https://dev.app.aimytech.co.jp and image tag via TAG=.
 
 DEPLOY_DIR="${DEPLOY_DIR:-$(pwd)}"
 TAR_PATH="${1:?path to .tar.gz from docker save}"
@@ -40,5 +40,5 @@ fi
 echo "==> Recreate app containers (DB volumes kept; migrations run on server start)"
 docker compose up -d
 
-echo "==> Health (adjust port if compose maps 3031:3000)"
-curl -sf "http://127.0.0.1:${STG_HTTP_PORT:-3031}/healthz" && echo " healthz OK" || echo "Check proxy/port; see: docker compose logs server --tail 50"
+echo "==> Health (compose maps 127.0.0.1:3010:3000)"
+curl -sf "http://127.0.0.1:${STG_HTTP_PORT:-3010}/healthz" && echo " healthz OK" || echo "Check proxy/port; see: docker compose logs server --tail 50"

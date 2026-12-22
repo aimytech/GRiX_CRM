@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { AppBasePath, AppPath, SettingsPath } from 'twenty-shared/types';
 
-export const DEFAULT_PAGE_TITLE = 'GRIX CRM';
+export const DEFAULT_PAGE_TITLE = 'Aimy';
 
 export const getWorkspacePageTitleFallback = ({
   currentWorkspaceDisplayName,

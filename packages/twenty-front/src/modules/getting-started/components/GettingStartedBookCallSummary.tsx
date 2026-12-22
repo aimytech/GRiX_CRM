@@ -85,7 +85,7 @@ export const GettingStartedBookCallSummary = () => {
       <StyledHost>
         <StyledTwentyLogo src="/images/grix/logo.png" alt="" />
         <Text size="sm" weight="medium" color="secondary">
-          {t`GRIX CRM team`}
+          {t`Aimy team`}
         </Text>
       </StyledHost>
       <StyledList>

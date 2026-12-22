@@ -43,7 +43,7 @@ export const PasswordUpdateNotifyEmail = ({
         <br />
       </MainText>
       <br />
-      <CallToAction value={i18n._('Connect to GRIX CRM')} href={link} />
+      <CallToAction value={i18n._('Connect to Aimy')} href={link} />
       <br />
       <br />
     </BaseEmail>

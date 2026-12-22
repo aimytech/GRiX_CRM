@@ -314,7 +314,7 @@ const FIGMA_CALL_FIELDS: RequestFormField[] = [
 
 const LINEAR_WELCOME_EMAIL: SeededEmail = {
   to: 'ops@linear.app',
-  subject: 'Welcome to GRIX CRM, Linear',
+  subject: 'Welcome to Aimy, Linear',
   body: {
     type: 'text',
     text: 'Hi Linear team,\n\nWelcome aboard! Phil will run your onboarding: expect a kickoff invite from him this week, with SSO and your data import on the agenda.\n\nBest,\nTim',
@@ -323,7 +323,7 @@ const LINEAR_WELCOME_EMAIL: SeededEmail = {
 
 const FIGMA_WELCOME_EMAIL: SeededEmail = {
   to: 'it@figma.com',
-  subject: 'Welcome to GRIX CRM, Figma',
+  subject: 'Welcome to Aimy, Figma',
   body: {
     type: 'text',
     text: 'Hi Figma team,\n\nWelcome aboard! Your workspace is ready, and we will start with the pipeline import you asked about on our last call.\n\nBest,\nTim',
@@ -475,7 +475,7 @@ const CONVERSATIONS_TO_SEED: ConversationToSeed[] = [
     threadId: INBOX_PENDING_INPUT_THREAD_DATA_SEED_IDS.PENDING_FORM,
     title: 'Open the Airbnb expansion deal',
     askedBy: 'TIM',
-    prompt: 'Airbnb wants to roll GRIX CRM out to their EMEA team. Log the deal.',
+    prompt: 'Airbnb wants to roll Aimy out to their EMEA team. Log the deal.',
     intro: 'Fill in the deal details and I will create the opportunity:',
     calls: [requestFormCall(AIRBNB_EXPANSION_FIELDS)],
   },

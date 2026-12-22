@@ -195,11 +195,11 @@ export const SETTINGS_COMPOSITE_FIELD_TYPE_CONFIGS = {
       {
         primaryLinkUrl: 'twenty.com',
         primaryLinkLabel: '',
-        secondaryLinks: [{ url: 'twenty.com', label: 'GRIX CRM' }],
+        secondaryLinks: [{ url: 'twenty.com', label: 'Aimy' }],
       },
       {
         primaryLinkUrl: 'github.com/twentyhq/twenty',
-        primaryLinkLabel: 'GRIX CRM Repo',
+        primaryLinkLabel: 'Aimy Repo',
         secondaryLinks: [{ url: 'twenty.com', label: '' }],
       },
       {

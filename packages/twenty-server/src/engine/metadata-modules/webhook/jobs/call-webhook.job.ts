@@ -89,13 +89,13 @@ export class CallWebhookJob {
       const { secret, ...payloadWithoutSecret } = data;
 
       if (secret) {
-        headers['X-GRIX CRM-Webhook-Timestamp'] = Date.now().toString();
-        headers['X-GRIX CRM-Webhook-Signature'] = this.generateSignature(
+        headers['X-Aimy-Webhook-Timestamp'] = Date.now().toString();
+        headers['X-Aimy-Webhook-Signature'] = this.generateSignature(
           payloadWithoutSecret,
           secret,
-          headers['X-GRIX CRM-Webhook-Timestamp'],
+          headers['X-Aimy-Webhook-Timestamp'],
         );
-        headers['X-GRIX CRM-Webhook-Nonce'] = crypto
+        headers['X-Aimy-Webhook-Nonce'] = crypto
           .randomBytes(16)
           .toString('hex');
       }

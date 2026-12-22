@@ -23,7 +23,7 @@ export const Logo = ({ i18n }: LogoProps) => {
   return (
     <Img
       src={getEmailLogoUrl()}
-      alt={i18n._('GRIX CRM logo')}
+      alt={i18n._('Aimy logo')}
       width="40"
       height="40"
       style={logoStyle}

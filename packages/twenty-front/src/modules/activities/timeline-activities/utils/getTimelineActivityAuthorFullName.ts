@@ -35,5 +35,5 @@ export const getTimelineActivityAuthorFullName = ({
     return event.createdBy.name;
   }
 
-  return 'GRIX CRM';
+  return 'Aimy';
 };

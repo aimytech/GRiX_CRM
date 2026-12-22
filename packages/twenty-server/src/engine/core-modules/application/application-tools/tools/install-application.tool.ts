@@ -30,7 +30,7 @@ const installApplicationInputSchema = z.strictObject({
   isOpenWorld: true,
   approval: { template: 'application' },
   description:
-    "Install a reviewed marketplace app or MCP server in the workspace. It needs the user's approval: when propose_tool_call is available, propose this tool with it rather than calling it, and the user reviews the app's permissions on the approval card; otherwise tell the user what its search_marketplace listing says it can access, and install once they agree. Only apps reviewed by GRIX CRM can be installed. Afterwards, tell the user about the nextSteps left to them.",
+    "Install a reviewed marketplace app or MCP server in the workspace. It needs the user's approval: when propose_tool_call is available, propose this tool with it rather than calling it, and the user reviews the app's permissions on the approval card; otherwise tell the user what its search_marketplace listing says it can access, and install once they agree. Only apps reviewed by Aimy can be installed. Afterwards, tell the user about the nextSteps left to them.",
 })
 export class InstallApplicationTool extends BaseTool<
   typeof installApplicationInputSchema
@@ -62,7 +62,7 @@ export class InstallApplicationTool extends BaseTool<
     if (!isDefined(reviewedApp)) {
       return {
         success: false,
-        message: 'Only apps reviewed by GRIX CRM can be installed by the AI',
+        message: 'Only apps reviewed by Aimy can be installed by the AI',
         error:
           'Use a universalIdentifier returned by search_marketplace. The user can install other apps themselves from Settings > Applications.',
       };
@@ -104,7 +104,7 @@ export class InstallApplicationTool extends BaseTool<
     ) {
       return {
         success: false,
-        message: `${summary.name} charges the workspace or uses a camera or microphone, so it is installed from GRIX CRM`,
+        message: `${summary.name} charges the workspace or uses a camera or microphone, so it is installed from Aimy`,
         error: `Ask the user to review and install it ${isDefined(summary.settingsUrl) ? `on its page: ${summary.settingsUrl}` : 'in Settings > Applications'}`,
       };
     }

@@ -99,7 +99,7 @@ const AddPaymentMethodFormContent = ({
       if (!isDefined(clientSecret)) {
         enqueueToast({
           status: 'error',
-          children: t`Subscription error. Please retry or contact GRIX CRM team`,
+          children: t`Subscription error. Please retry or contact Aimy team`,
         });
         setIsSubmitting(false);
         return;
@@ -132,7 +132,7 @@ const AddPaymentMethodFormContent = ({
       } else {
         enqueueToast({
           status: 'error',
-          children: t`Subscription error. Please retry or contact GRIX CRM team`,
+          children: t`Subscription error. Please retry or contact Aimy team`,
         });
       }
       setIsSubmitting(false);
