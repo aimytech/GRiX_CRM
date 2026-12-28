@@ -15,9 +15,9 @@ export const buildMcpServerCard = ({
     'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
   name: 'com.twenty/twenty',
   version,
-  title: 'GRIX CRM CRM',
+  title: 'Aimy CRM',
   description:
-    'Read and write your GRIX CRM CRM data - companies, people, opportunities, tasks, notes and any custom objects - from AI assistants. Tools are discovered at runtime and scoped to the authenticated workspace.',
+    'Read and write your Aimy CRM data - companies, people, opportunities, tasks, notes and any custom objects - from AI assistants. Tools are discovered at runtime and scoped to the authenticated workspace.',
   websiteUrl: 'https://twenty.com',
   repository: {
     url: 'https://github.com/twentyhq/twenty',

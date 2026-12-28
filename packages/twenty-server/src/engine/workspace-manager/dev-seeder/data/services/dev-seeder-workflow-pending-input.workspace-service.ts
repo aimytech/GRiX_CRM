@@ -97,10 +97,10 @@ const QUALIFICATION_QUESTIONS: AskQuestionItem[] = [
 
 const RENEWAL_REMINDER_EMAIL: SeededEmail = {
   to: 'procurement@stripe.com',
-  subject: 'Your GRIX CRM renewal on October 31',
+  subject: 'Your Aimy renewal on October 31',
   body: {
     type: 'text',
-    text: 'Hi Stripe team,\n\nYour GRIX CRM subscription renews on October 31 for another year at the same price. If you want to add seats or change plans before then, just reply to this email.\n\nBest,\nPhil',
+    text: 'Hi Stripe team,\n\nYour Aimy subscription renews on October 31 for another year at the same price. If you want to add seats or change plans before then, just reply to this email.\n\nBest,\nPhil',
   },
 };
 

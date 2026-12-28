@@ -68,7 +68,7 @@ export const FooterNote = () => {
     return (
       <StyledCopyContainer>
         <Trans>
-          By using GRIX CRM, you agree to the{' '}
+          By using Aimy, you agree to the{' '}
           <a
             href={getTwentyWebsiteUrl(i18n.locale, 'terms')}
             target="_blank"

@@ -53,7 +53,7 @@ export const SettingsPrivacySafeguards = () => {
                 stroke={theme.icon.stroke.md}
                 color={theme.accent.accent9}
               />
-              <StyledSettingsBillingCardTitleLabel>{t`GRIX CRM Cloud`}</StyledSettingsBillingCardTitleLabel>
+              <StyledSettingsBillingCardTitleLabel>{t`Aimy Cloud`}</StyledSettingsBillingCardTitleLabel>
             </StyledSettingsBillingCardTitle>
             <Button
               size="sm"
@@ -73,7 +73,7 @@ export const SettingsPrivacySafeguards = () => {
                 {t`Own database schema`}
               </DetailFieldRow>
               <DetailFieldRow Icon={IconCpu} label={t`AI training`}>
-                {t`Never, by GRIX CRM or providers`}
+                {t`Never, by Aimy or providers`}
               </DetailFieldRow>
             </StyledSettingsBillingCardFieldList>
             <StyledSettingsBillingCardFieldListWithDivider>

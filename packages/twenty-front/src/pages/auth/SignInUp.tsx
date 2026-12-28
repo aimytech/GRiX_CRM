@@ -126,7 +126,7 @@ export const SignInUp = () => {
     }
 
     if (isGlobalScope) {
-      return t`Welcome to GRIX CRM`;
+      return t`Welcome to Aimy`;
     }
 
     const workspaceName = workspacePublicData?.displayName;

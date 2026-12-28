@@ -18,45 +18,18 @@ export const Footer = ({ i18n }: FooterProps) => {
         <Column>
           <ShadowText>
             <Link
-              href="https://grixsales.com/"
+              href="https://aimytech.co.jp/"
               value={i18n._('Website')}
-              aria-label={i18n._("Visit GRIX CRM website")}
-            />
-          </ShadowText>
-        </Column>
-        <Column>
-          <ShadowText>
-            <Link
-              href="https://github.com/aimytech/GRiX_CRM"
-              value={i18n._('Github')}
-              aria-label={i18n._("Visit GRIX CRM GitHub repository")}
-            />
-          </ShadowText>
-        </Column>
-        <Column>
-          <ShadowText>
-            <Link
-              href="https://docs.twenty.com/getting-started/introduction"
-              value={i18n._('User guide')}
-              aria-label={i18n._("Read GRIX CRM user guide")}
-            />
-          </ShadowText>
-        </Column>
-        <Column>
-          <ShadowText>
-            <Link
-              href="https://docs.twenty.com/"
-              value={i18n._('Developers')}
-              aria-label={i18n._("Visit GRIX CRM developer documentation")}
+              aria-label={i18n._("Visit Aimy website")}
             />
           </ShadowText>
         </Column>
       </Row>
       <ShadowText>
         <>
-          {i18n._('GRIX CRM')}
+          {i18n._('Aimy')}
           <br />
-          {i18n._('San Francisco / Paris')}
+          {i18n._('AimyTech')}
         </>
       </ShadowText>
     </Container>

@@ -35,7 +35,7 @@ export const validateFrontComponentSourceOrThrow = (source: string): void => {
     if (isDefaultExport) {
       throw new FrontComponentBuildException({
         message:
-          'Export a named Component without a default export. GRIX CRM adds the SDK registration.',
+          'Export a named Component without a default export. Aimy adds the SDK registration.',
         code: 'INVALID_INPUT',
       });
     }

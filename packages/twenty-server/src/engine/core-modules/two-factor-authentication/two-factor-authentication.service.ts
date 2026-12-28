@@ -146,7 +146,7 @@ export class TwoFactorAuthenticationService {
         workspaceId,
       });
 
-      const issuer = `GRIX CRM${workspaceDisplayName ? ` - ${workspaceDisplayName}` : ''}`;
+      const issuer = `Aimy${workspaceDisplayName ? ` - ${workspaceDisplayName}` : ''}`;
       const reuseUri = authenticator.keyuri(userEmail, issuer, existingSecret);
 
       return reuseUri;
@@ -185,7 +185,7 @@ export class TwoFactorAuthenticationService {
       TOTP_DEFAULT_CONFIGURATION,
     ).initiate(
       userEmail,
-      `GRIX CRM${workspaceDisplayName ? ` - ${workspaceDisplayName}` : ''}`,
+      `Aimy${workspaceDisplayName ? ` - ${workspaceDisplayName}` : ''}`,
     );
 
     return {

@@ -3,7 +3,7 @@ import { GET_WORKSPACE_SCHEMA_TOOL_NAME } from 'src/engine/api/mcp/tools/get-wor
 // Clients reuse these across workspaces and Claude Code keeps only 2 KB: name no object, routing first
 export const buildMcpGenericModeInstructions = (): string =>
   [
-    `You are an AI assistant for a GRIX CRM CRM workspace.`,
+    `You are an AI assistant for an Aimy CRM workspace.`,
     ``,
     `Start with ${GET_WORKSPACE_SCHEMA_TOOL_NAME}(): every object you can read, with its fields, relations and select values. Call list_fields({ objectName }) only for objects it lists by name alone.`,
     ``,

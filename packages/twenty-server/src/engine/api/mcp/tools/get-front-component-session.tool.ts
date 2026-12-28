@@ -11,7 +11,7 @@ export const createGetFrontComponentSessionTool = (
   ) => Promise<FrontComponentMcpAppSession>,
 ) => ({
   description:
-    'Open a session for a GRIX CRM front component displayed by a tool result: the credentials it uses to call GRIX CRM as the current user.',
+    'Open a session for an Aimy front component displayed by a tool result: the credentials it uses to call Aimy as the current user.',
   inputSchema: getFrontComponentSessionInputSchema,
   execute: ({
     frontComponentId,

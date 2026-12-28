@@ -93,7 +93,7 @@ export const SettingsLegalDpaNew = () => {
 
       await downloadFile(
         result.downloadUrl,
-        `GRIX CRM-DPA-${result.agreement.templateVersion}-${safeLegalEntityName}.pdf`,
+        `Aimy-DPA-${result.agreement.templateVersion}-${safeLegalEntityName}.pdf`,
       );
 
       enqueueToast({
@@ -142,7 +142,7 @@ export const SettingsLegalDpaNew = () => {
         <Section.Root>
           <Section.Header
             title={t`Your details`}
-            description={t`The PDF is pre-signed by GRIX CRM and executed with your legal entity and authorized signatory.`}
+            description={t`The PDF is pre-signed by Aimy and executed with your legal entity and authorized signatory.`}
           />
           <SettingsTextInput
             instanceId="dpa-legal-entity-name"

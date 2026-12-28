@@ -128,7 +128,7 @@ const getBillingExceptionUserFriendlyMessage = (code: BillingExceptionCode) => {
     case BillingExceptionCode.BILLING_PARTNER_CODE_LOCKED:
       return msg`The partner code can no longer be added or changed. Please contact support.`;
     case BillingExceptionCode.BILLING_PARTNER_CODE_NOT_ELIGIBLE:
-      return msg`Partner codes only apply to new GRIX CRM customers.`;
+      return msg`Partner codes only apply to new Aimy customers.`;
     case BillingExceptionCode.BILLING_SEAT_LIMIT_REACHED:
       return BILLING_SEAT_LIMIT_REACHED_MESSAGE;
     case BillingExceptionCode.BILLING_CREDIT_ONE_TIME_TOP_UP_NOT_ALLOWED:

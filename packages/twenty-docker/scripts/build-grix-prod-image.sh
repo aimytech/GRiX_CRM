@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build linux/amd64 production image for GRiX staging (slow on Apple Silicon → lingui extract skipped in Docker).
+# Build linux/amd64 production image for GRiX staging (QEMU: skip Lingui extract+compile in Docker).
 #
 # Usage (from repo root):
 #   bash packages/twenty-docker/scripts/build-grix-prod-image.sh

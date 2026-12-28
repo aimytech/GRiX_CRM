@@ -163,7 +163,7 @@ export const useEndSubscriptionTrialPeriod = () => {
     } catch {
       enqueueToast({
         status: 'error',
-        children: t`Error while ending trial period. Please contact GRIX CRM team.`,
+        children: t`Error while ending trial period. Please contact Aimy team.`,
       });
       return { success: false };
     } finally {

@@ -205,7 +205,7 @@ export const GettingStartedImportPreview = () => {
               src="/images/grix/logo.png"
               alt=""
             />
-            {t`GRIX CRM fields`}
+            {t`Aimy fields`}
           </StyledSideHeader>
           {TARGET_FIELDS.map((field) => (
             <StyledPill key={field.id} data-side="target">

@@ -73,14 +73,14 @@ describe('buildClaudeInstallLink', () => {
       true,
     );
     expect(params.get('modal')).toBe('add-custom-connector');
-    expect(params.get('connectorName')).toBe('GRIX CRM');
+    expect(params.get('connectorName')).toBe('Aimy');
     expect(params.get('connectorUrl')).toBe(mcpServerUrl);
   });
 
   it.each([
-    ['Acme', 'GRIX CRM (Acme)'],
-    ['  Acme  ', 'GRIX CRM (Acme)'],
-    ['   ', 'GRIX CRM'],
+    ['Acme', 'Aimy (Acme)'],
+    ['  Acme  ', 'Aimy (Acme)'],
+    ['   ', 'Aimy'],
   ])(
     'names the connector after the workspace "%s"',
     (workspaceName, connectorName) => {
@@ -132,7 +132,7 @@ describe('buildGooseInstallLink', () => {
     expect(link.startsWith('goose://extension?')).toBe(true);
     expect(params.get('type')).toBe('streamable_http');
     expect(params.get('id')).toBe('twenty');
-    expect(params.get('name')).toBe('GRIX CRM');
+    expect(params.get('name')).toBe('Aimy');
     expect(params.get('url')).toBe(mcpServerUrl);
     expect(params.get('header')).toBe('Authorization=Bearer <YOUR_API_KEY>');
   });
@@ -144,7 +144,7 @@ describe('buildReplitInstallLink', () => {
 
     expect(link.startsWith('https://replit.com/integrations?')).toBe(true);
     expect(decodeBase64JsonParam(link, 'mcp')).toEqual({
-      displayName: 'GRIX CRM',
+      displayName: 'Aimy',
       baseUrl: mcpServerUrl,
       headers: [
         {

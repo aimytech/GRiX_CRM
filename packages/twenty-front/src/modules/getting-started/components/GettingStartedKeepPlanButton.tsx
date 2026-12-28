@@ -34,11 +34,11 @@ export const GettingStartedKeepPlanButton = ({
         startIcon={<IconCreditCard />}
         onClick={() => openDialog(modalInstanceId)}
       >
-        {t`Keep GRIX CRM`}
+        {t`Keep Aimy`}
       </Button>
       <UpdatePaymentMethodModal
         modalInstanceId={modalInstanceId}
-        title={t`Keep GRIX CRM`}
+        title={t`Keep Aimy`}
         description={getGettingStartedKeepPlanDescription({
           planLabel,
           formattedTrialEnd,

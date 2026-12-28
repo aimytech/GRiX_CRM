@@ -76,7 +76,7 @@ export const OnboardingInviteTeamSkipDialog = ({
               one: "Your invite isn't sent yet",
               other: "Your # invites aren't sent yet",
             })
-          : t`GRIX CRM works better with your team`
+          : t`Aimy works better with your team`
       }
       description={
         hasInviteEmails ? undefined : t`All it takes is their email.`
