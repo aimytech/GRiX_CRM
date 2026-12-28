@@ -28,10 +28,7 @@ export const BUILT_IN_ACCOUNT_APPS: BuiltInAccountApp[] = [
       },
       {
         label: msg`Send emails`,
-        scopes: [
-          'https://www.googleapis.com/auth/gmail.send',
-          'https://www.googleapis.com/auth/gmail.compose',
-        ],
+        scopes: ['https://www.googleapis.com/auth/gmail.compose'],
       },
       {
         label: msg`Manage events`,

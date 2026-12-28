@@ -1,12 +1,12 @@
 import { getTwentyWebsiteUrl } from '@/auth/utils/getTwentyWebsiteUrl';
 
 describe('getTwentyWebsiteUrl', () => {
-  it('returns the GRIX Notion legal URL for terms and privacy policy', () => {
+  it('returns the AimyTech legal URLs for terms and privacy policy', () => {
     expect(getTwentyWebsiteUrl('en', 'terms')).toBe(
-      'https://aimytech.notion.site/privacy-policy-en',
+      'https://www.aimytech.co.jp/aimy/termsofservice',
     );
     expect(getTwentyWebsiteUrl('ja-JP', 'privacy-policy')).toBe(
-      'https://aimytech.notion.site/privacy-policy-en',
+      'https://www.aimytech.co.jp/aimy/privacypolicy',
     );
   });
 });
