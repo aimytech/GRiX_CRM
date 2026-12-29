@@ -1,3 +1,4 @@
+import { getLoginTokenFromRedirectUrl } from 'test/integration/sso/utils/get-login-token-from-redirect-url.util';
 import { isString } from '@sniptt/guards';
 import { assertIsDefinedOrThrow } from 'twenty-shared/utils';
 
@@ -21,7 +22,7 @@ export const expectSsoErrorRedirect = ({
   expect({
     origin: redirectUrl.origin,
     pathname: redirectUrl.pathname,
-    loginToken: redirectUrl.searchParams.get('loginToken'),
+    loginToken: getLoginTokenFromRedirectUrl(redirectUrl),
     errorMessage: redirectUrl.searchParams.get('errorMessage'),
   }).toEqual({
     origin: `${frontUrl.protocol}//${workspaceSubdomain}.${frontUrl.host}`,

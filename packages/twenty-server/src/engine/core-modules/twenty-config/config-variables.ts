@@ -454,7 +454,7 @@ export class ConfigVariables {
   })
   @IsPositiveDuration()
   @IsOptional()
-  INVITATION_TOKEN_EXPIRES_IN = '30d';
+  INVITATION_TOKEN_EXPIRES_IN = '2d';
 
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.TOKENS_DURATION,

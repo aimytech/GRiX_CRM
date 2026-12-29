@@ -16,6 +16,7 @@ import {
   FileUploadExceptionCode,
 } from 'src/engine/core-modules/file/file-upload/file-upload.exception';
 import { type BatchFileResult } from 'src/engine/core-modules/file/file-upload/types/batch-file-result.type';
+import { assertUploadFileTypeIsNotBlocked } from 'src/engine/core-modules/file/file-upload/utils/assert-upload-file-type-is-not-blocked.util';
 import { buildPendingUploadResourcePath } from 'src/engine/core-modules/file/file-upload/utils/build-pending-upload-resource-path.util';
 import { buildSvgTooLargeException } from 'src/engine/core-modules/file/file-upload/utils/build-svg-too-large-exception.util';
 import { toBatchErrorMessage } from 'src/engine/core-modules/file/file-upload/utils/to-batch-error-message.util';
@@ -127,6 +128,11 @@ export class FileUploadCompletionService {
     });
 
     this.assertMimeTypeAllowedForFolder(pendingLocation.fileFolder, mimeType);
+    assertUploadFileTypeIsNotBlocked({
+      fileFolder: pendingLocation.fileFolder,
+      filename: file.path,
+      mimeType,
+    });
 
     const { size, checksum } = await this.sanitizeUploadedFileIfNeeded({
       storageLocation: pendingLocation,

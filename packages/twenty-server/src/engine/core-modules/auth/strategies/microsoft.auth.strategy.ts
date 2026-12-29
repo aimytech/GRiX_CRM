@@ -12,6 +12,7 @@ import {
   AuthException,
   AuthExceptionCode,
 } from 'src/engine/core-modules/auth/auth.exception';
+import { type SocialSsoFlowRequest } from 'src/engine/core-modules/auth/services/social-sso-flow-binding.service';
 import { type MicrosoftPassportProfile } from 'src/engine/core-modules/auth/types/microsoft-passport-profile.type';
 import { type SocialSsoSignInUpActionType } from 'src/engine/core-modules/auth/types/sign-in-up.type';
 import { type SocialSsoState } from 'src/engine/core-modules/auth/types/social-sso-state.type';
@@ -48,7 +49,7 @@ export class MicrosoftStrategy extends PassportStrategy(Strategy, 'microsoft') {
     });
   }
 
-  authenticate(req: Request, options: AuthenticateOptions) {
+  authenticate(req: SocialSsoFlowRequest, options: AuthenticateOptions) {
     options = {
       ...options,
       state: JSON.stringify({
@@ -58,6 +59,7 @@ export class MicrosoftStrategy extends PassportStrategy(Strategy, 'microsoft') {
         billingCheckoutSessionState: req.query.billingCheckoutSessionState,
         action: req.query.action,
         returnToPath: req.query.returnToPath,
+        browserNonce: req.socialSsoBrowserNonce,
         oauthRetryCount: req.query.oauthRetryCount
           ? Number(req.query.oauthRetryCount)
           : undefined,

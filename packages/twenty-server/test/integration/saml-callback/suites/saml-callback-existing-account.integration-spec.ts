@@ -1,3 +1,4 @@
+import { getLoginTokenFromRedirectUrl } from 'test/integration/sso/utils/get-login-token-from-redirect-url.util';
 import { clearInvitationSendingThrottle } from 'test/integration/graphql/utils/clear-invitation-sending-throttle.util';
 import { createApprovedAccessDomain } from 'test/integration/graphql/utils/create-approved-access-domain.util';
 import { deleteApprovedAccessDomain } from 'test/integration/graphql/utils/delete-approved-access-domain.util';
@@ -121,7 +122,7 @@ describe('SAML callback sign-in', () => {
         credentials: identityProviderCredentials,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -156,7 +157,7 @@ describe('SAML callback sign-in', () => {
         workspacePersonalInviteToken: invitation.value,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).not.toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).not.toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -206,7 +207,7 @@ describe('SAML callback sign-in', () => {
         workspaceInviteHash: YCOMBINATOR_INVITE_HASH,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -238,7 +239,7 @@ describe('SAML callback sign-in', () => {
         credentials: identityProviderCredentials,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -277,7 +278,7 @@ describe('SAML callback sign-in', () => {
         credentials: identityProviderCredentials,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -354,7 +355,7 @@ describe('SAML callback sign-in', () => {
         credentials: identityProviderCredentials,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(await getUserIsEmailVerified(unverifiedEmail)).toBe(false);
       expect(
         await countUserWorkspaceMemberships({

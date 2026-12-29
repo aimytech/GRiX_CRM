@@ -40,12 +40,28 @@ const findSessionRevokedReasons = async (): Promise<(string | null)[]> => {
   return sessions.map(({ revokedReason }) => revokedReason);
 };
 
-const completeGoogleSignIn = async (state: Record<string, string>) => {
+const startGoogleSignIn = async (query: Record<string, string>) => {
+  const response = await request(`http://localhost:${APP_PORT}`)
+    .get('/auth/google')
+    .query({ ...query, oauthHostAligned: 'true' });
+
+  const state = new URL(response.headers.location).searchParams.get('state');
+  const [flowCookie] = response.headers['set-cookie'];
+
+  assertIsDefinedOrThrow(state);
+
+  return { state, cookie: flowCookie.split(';')[0] };
+};
+
+const completeGoogleSignIn = async (query: Record<string, string>) => {
+  const { state, cookie } = await startGoogleSignIn(query);
+
   const response = await request(`http://localhost:${APP_PORT}`)
     .get('/auth/google/redirect')
+    .set('Cookie', cookie)
     .query({
       code: 'mock-authorization-code',
-      state: JSON.stringify(state),
+      state,
     });
 
   const location = response.headers.location;
@@ -92,6 +108,17 @@ describe('Google sign-in onto an unverified password account', () => {
 
     expect(location).toContain('ssoExchangeToken=');
     await expectPasswordClearedAndSessionsRevoked();
+  });
+
+  it('refuses a callback that this browser did not start', async () => {
+    const { state } = await startGoogleSignIn({});
+
+    const response = await request(`http://localhost:${APP_PORT}`)
+      .get('/auth/google/redirect')
+      .query({ code: 'mock-authorization-code', state });
+
+    expect(response.headers.location).toContain('errorMessage=');
+    expect(response.headers.location).not.toContain('ssoExchangeToken=');
   });
 
   it('accepts an invitation, clearing the unverified password', async () => {

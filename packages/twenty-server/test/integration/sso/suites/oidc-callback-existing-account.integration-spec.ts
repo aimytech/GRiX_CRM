@@ -1,3 +1,4 @@
+import { getLoginTokenFromRedirectUrl } from 'test/integration/sso/utils/get-login-token-from-redirect-url.util';
 import { getAccessTokenForCredentials } from 'test/integration/graphql/utils/get-access-token-for-credentials.util';
 import { clearInvitationSendingThrottle } from 'test/integration/graphql/utils/clear-invitation-sending-throttle.util';
 import { getCurrentUser } from 'test/integration/graphql/utils/get-current-user.util';
@@ -113,7 +114,7 @@ describe('OIDC callback sign-in', () => {
         email: NON_YC_MEMBER_EMAIL,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -144,7 +145,7 @@ describe('OIDC callback sign-in', () => {
         workspacePersonalInviteToken: invitation.value,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).not.toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).not.toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -286,7 +287,7 @@ describe('OIDC callback sign-in', () => {
         workspaceInviteHash: YCOMBINATOR_INVITE_HASH,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(
         await countUserWorkspaceMemberships({
           email: NON_YC_MEMBER_EMAIL,
@@ -395,7 +396,7 @@ describe('OIDC callback sign-in', () => {
         email: unverifiedEmail,
       });
 
-      expect(redirectUrl.searchParams.get('loginToken')).toBeNull();
+      expect(getLoginTokenFromRedirectUrl(redirectUrl)).toBeNull();
       expect(await getUserIsEmailVerified(unverifiedEmail)).toBe(false);
       expect(
         await countUserWorkspaceMemberships({

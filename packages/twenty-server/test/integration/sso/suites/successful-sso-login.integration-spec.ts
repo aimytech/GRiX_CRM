@@ -1,3 +1,4 @@
+import { getLoginTokenFromRedirectUrl } from 'test/integration/sso/utils/get-login-token-from-redirect-url.util';
 import { getAccessTokenForCredentials } from 'test/integration/graphql/utils/get-access-token-for-credentials.util';
 import { getCurrentUser } from 'test/integration/graphql/utils/get-current-user.util';
 import { setWorkspaceActivationStatus } from 'test/integration/graphql/utils/set-workspace-activation-status.util';
@@ -240,7 +241,7 @@ describe('SSO login should succeed', () => {
 
         const verifyUrl = await signInAsPhil(appleIdentityProviderId);
 
-        expect(verifyUrl.searchParams.get('loginToken')).toEqual(
+        expect(getLoginTokenFromRedirectUrl(verifyUrl)).toEqual(
           expect.any(String),
         );
 

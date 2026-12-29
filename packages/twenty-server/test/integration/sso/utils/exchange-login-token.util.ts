@@ -1,8 +1,9 @@
+import { getLoginTokenFromRedirectUrl } from 'test/integration/sso/utils/get-login-token-from-redirect-url.util';
 import { getAuthTokensFromLoginToken } from 'test/integration/graphql/utils/get-auth-tokens-from-login-token.util';
 import { isDefined } from 'twenty-shared/utils';
 
 export const exchangeLoginToken = async (verifyUrl: URL) => {
-  const loginToken = verifyUrl.searchParams.get('loginToken');
+  const loginToken = getLoginTokenFromRedirectUrl(verifyUrl);
 
   if (!isDefined(loginToken)) {
     return undefined;

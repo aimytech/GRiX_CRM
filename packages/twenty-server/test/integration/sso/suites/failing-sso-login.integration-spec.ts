@@ -1,3 +1,4 @@
+import { getLoginTokenFromRedirectUrl } from 'test/integration/sso/utils/get-login-token-from-redirect-url.util';
 import { expectOneNotInternalServerErrorSnapshot } from 'test/integration/graphql/utils/expect-one-not-internal-server-error-snapshot.util';
 import { findCurrentWorkspaceInviteHash } from 'test/integration/graphql/utils/find-current-workspace-invite-hash.util';
 import { SAML_IDENTITY_PROVIDER_CERTIFICATE } from 'test/integration/metadata/suites/sso-identity-provider/constants/saml-identity-provider-certificate.constant';
@@ -541,7 +542,7 @@ describe('SSO login should fail', () => {
 
       const firstRedirectUrl = await completeSamlLogin(samlLogin);
 
-      expect(firstRedirectUrl.searchParams.get('loginToken')).toEqual(
+      expect(getLoginTokenFromRedirectUrl(firstRedirectUrl)).toEqual(
         expect.any(String),
       );
 

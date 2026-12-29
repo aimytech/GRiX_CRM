@@ -1,3 +1,4 @@
+import { getLoginTokenFromRedirectUrl } from 'test/integration/sso/utils/get-login-token-from-redirect-url.util';
 export const expectNotInternalServerErrorSsoRedirectSnapshot = (
   redirectUrl: URL,
 ) => {
@@ -7,7 +8,7 @@ export const expectNotInternalServerErrorSsoRedirectSnapshot = (
 
   expect({
     pathname: redirectUrl.pathname,
-    loginToken: redirectUrl.searchParams.get('loginToken'),
+    loginToken: getLoginTokenFromRedirectUrl(redirectUrl),
     errorMessage,
   }).toMatchSnapshot();
 };

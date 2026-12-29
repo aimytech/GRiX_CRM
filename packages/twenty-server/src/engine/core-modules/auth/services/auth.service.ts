@@ -59,6 +59,11 @@ import {
   type SignInUpBaseParams,
   type SignInUpNewUserPayload,
 } from 'src/engine/core-modules/auth/types/sign-in-up.type';
+import {
+  PASSWORD_LOGIN_RATE_LIMIT_MAX,
+  PASSWORD_LOGIN_RATE_LIMIT_WINDOW_MS,
+} from 'src/engine/core-modules/auth/constants/password-login-rate-limit.constant';
+import { ThrottlerService } from 'src/engine/core-modules/throttler/throttler.service';
 import { assertUserPasswordIsValidOrThrow } from 'src/engine/core-modules/auth/utils/assert-user-password-is-valid-or-throw.util';
 import { isOAuthIssuerServedByOrigins } from 'src/engine/core-modules/application/application-oauth/utils/is-oauth-issuer-served-by-origins.util';
 import { isOAuthResourceServedByOrigins } from 'src/engine/core-modules/application/application-oauth/utils/is-oauth-resource-served-by-origins.util';
@@ -120,7 +125,34 @@ export class AuthService {
     private readonly createSsoConnectedAccountService: CreateSsoConnectedAccountService,
     private readonly userSessionService: UserSessionService,
     private readonly applicationService: ApplicationService,
+    private readonly throttlerService: ThrottlerService,
   ) {}
+
+  private async assertPasswordIsValidWithinRateLimitOrThrow({
+    user,
+    password,
+  }: {
+    user: UserEntity;
+    password: string;
+  }): Promise<void> {
+    const rateLimitKey = `password-login:${user.id}`;
+
+    await this.throttlerService.tokenBucketThrottleOrThrow(
+      rateLimitKey,
+      1,
+      PASSWORD_LOGIN_RATE_LIMIT_MAX,
+      PASSWORD_LOGIN_RATE_LIMIT_WINDOW_MS,
+    );
+
+    await assertUserPasswordIsValidOrThrow({ user, password });
+
+    // Only failed attempts count, so frequent sign-ins never lock an account
+    await this.throttlerService.tokenBucketRefund({
+      key: rateLimitKey,
+      tokensToRefund: 1,
+      maxTokens: PASSWORD_LOGIN_RATE_LIMIT_MAX,
+    });
+  }
 
   private async findUserByEmailOrThrow(email: string) {
     const user = await this.userRepository.findOne({
@@ -210,7 +242,10 @@ export class AuthService {
   async validateLoginWithPassword(input: UserCredentialsInput) {
     const user = await this.findUserByEmailOrThrow(input.email);
 
-    await assertUserPasswordIsValidOrThrow({ user, password: input.password });
+    await this.assertPasswordIsValidWithinRateLimitOrThrow({
+      user,
+      password: input.password,
+    });
 
     await this.resendVerificationEmailIfEmailIsNotVerified({ user });
 
@@ -238,7 +273,10 @@ export class AuthService {
       ? undefined
       : await this.getValidWorkspaceInvitationOrThrow(workspace, user);
 
-    await assertUserPasswordIsValidOrThrow({ user, password: input.password });
+    await this.assertPasswordIsValidWithinRateLimitOrThrow({
+      user,
+      password: input.password,
+    });
 
     await this.resendVerificationEmailIfEmailIsNotVerified({ user, workspace });
 
@@ -315,7 +353,7 @@ export class AuthService {
     }
 
     if (userData.type === 'existingUser') {
-      await assertUserPasswordIsValidOrThrow({
+      await this.assertPasswordIsValidWithinRateLimitOrThrow({
         user: userData.existingUser,
         password: authParams.password,
       });
@@ -929,12 +967,13 @@ export class AuthService {
       workspace,
       pathname: AppPath.Verify,
       searchParams: {
-        loginToken,
         ...(billingCheckoutSessionState ? { billingCheckoutSessionState } : {}),
         ...(isNonEmptyString(returnToPath) && returnToPath.startsWith('/')
           ? { returnToPath }
           : {}),
       },
+      // The fragment keeps the token out of access logs, proxies and Referer headers
+      hash: `loginToken=${loginToken}`,
     });
 
     return url.toString();

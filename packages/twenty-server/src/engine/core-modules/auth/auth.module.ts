@@ -31,6 +31,7 @@ import { GoogleAPIsService } from 'src/engine/core-modules/auth/services/google-
 import { MicrosoftAPIsService } from 'src/engine/core-modules/auth/services/microsoft-apis.service';
 import { ResetPasswordService } from 'src/engine/core-modules/auth/services/reset-password.service';
 import { SignInUpService } from 'src/engine/core-modules/auth/services/sign-in-up.service';
+import { SocialSsoFlowBindingService } from 'src/engine/core-modules/auth/services/social-sso-flow-binding.service';
 import { UpdateConnectedAccountOnReconnectService } from 'src/engine/core-modules/auth/services/update-connected-account-on-reconnect.service';
 import { SamlAuthStrategy } from 'src/engine/core-modules/auth/strategies/saml.auth.strategy';
 import { TransientTokenService } from 'src/engine/core-modules/auth/token/services/transient-token.service';
@@ -145,6 +146,7 @@ import { AuthService } from './services/auth.service';
   ],
   providers: [
     SignInUpService,
+    SocialSsoFlowBindingService,
     ConnectionProviderFlowRedirectService,
     AuthService,
     SamlAuthStrategy,

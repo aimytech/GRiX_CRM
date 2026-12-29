@@ -2,15 +2,18 @@ import { type ExecutionContext, Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { type Request } from 'express';
+import { type Request, type Response } from 'express';
+import { isDefined } from 'twenty-shared/utils';
 import { Repository } from 'typeorm';
 
 import {
   AuthException,
   AuthExceptionCode,
 } from 'src/engine/core-modules/auth/auth.exception';
+import { SocialSsoFlowBindingService } from 'src/engine/core-modules/auth/services/social-sso-flow-binding.service';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
 import { GuardRedirectService } from 'src/engine/core-modules/guard-redirect/services/guard-redirect.service';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 
 @Injectable()
@@ -20,6 +23,8 @@ export class GoogleOauthGuard extends AuthGuard('google') {
     @InjectRepository(WorkspaceEntity)
     private readonly workspaceRepository: Repository<WorkspaceEntity>,
     private readonly workspaceDomainsService: WorkspaceDomainsService,
+    private readonly socialSsoFlowBindingService: SocialSsoFlowBindingService,
+    private readonly twentyConfigService: TwentyConfigService,
   ) {
     super({
       prompt: 'select_account',
@@ -46,6 +51,22 @@ export class GoogleOauthGuard extends AuthGuard('google') {
           'Google OAuth access denied',
           AuthExceptionCode.OAUTH_ACCESS_DENIED,
         );
+      }
+
+      const callbackHostUrl =
+        this.socialSsoFlowBindingService.bindFlowToBrowserOrThrow({
+          request,
+          response: context.switchToHttp().getResponse<Response>(),
+          callbackUrl: this.twentyConfigService.get('AUTH_GOOGLE_CALLBACK_URL'),
+        });
+
+      if (isDefined(callbackHostUrl)) {
+        context
+          .switchToHttp()
+          .getResponse<Response>()
+          .redirect(callbackHostUrl);
+
+        return false;
       }
 
       return (await super.canActivate(context)) as boolean;

@@ -11,6 +11,7 @@ import { ApplicationEntity } from 'src/engine/core-modules/application/applicati
 import { FileStorageService } from 'src/engine/core-modules/file-storage/services/file-storage.service';
 import { FileWithSignedUrlDTO } from 'src/engine/core-modules/file/dtos/file-with-sign-url.dto';
 import { FileEntity } from 'src/engine/core-modules/file/entities/file.entity';
+import { assertUploadFileTypeIsNotBlocked } from 'src/engine/core-modules/file/file-upload/utils/assert-upload-file-type-is-not-blocked.util';
 import { FileUrlService } from 'src/engine/core-modules/file/file-url/file-url.service';
 import {
   FilesFieldException,
@@ -78,9 +79,15 @@ export class FilesFieldService {
       );
     }
 
-    const { ext } = await extractFileInfoOrThrow({
+    const { ext, mimeType } = await extractFileInfoOrThrow({
       file,
       filename,
+    });
+
+    assertUploadFileTypeIsNotBlocked({
+      fileFolder: FileFolder.FilesField,
+      filename,
+      mimeType,
     });
 
     const fileId = v4();

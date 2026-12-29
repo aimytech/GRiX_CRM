@@ -28,6 +28,7 @@ import {
 } from 'src/engine/core-modules/file/file-upload/file-upload.exception';
 import { FileUploadCompletionService } from 'src/engine/core-modules/file/file-upload/services/file-upload-completion.service';
 import { FileUploadTargetService } from 'src/engine/core-modules/file/file-upload/services/file-upload-target.service';
+import { assertUploadFileTypeIsNotBlocked } from 'src/engine/core-modules/file/file-upload/utils/assert-upload-file-type-is-not-blocked.util';
 import { assertValidDirectUploadSize } from 'src/engine/core-modules/file/file-upload/utils/assert-valid-direct-upload-size.util';
 import { buildSvgTooLargeException } from 'src/engine/core-modules/file/file-upload/utils/build-svg-too-large-exception.util';
 import { FileUrlService } from 'src/engine/core-modules/file/file-url/file-url.service';
@@ -106,6 +107,7 @@ export class FileUploadService {
       );
     }
 
+    assertUploadFileTypeIsNotBlocked({ fileFolder, filename });
     assertValidDirectUploadSize({ size, fileFolder });
 
     const { ext } = buildFileInfo(filename);

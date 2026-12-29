@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
 
 import { useIsLogged } from '@/auth/hooks/useIsLogged';
 import { useVerifyLogin } from '@/auth/hooks/useVerifyLogin';
@@ -8,9 +7,6 @@ import { isDefined } from 'twenty-shared/utils';
 import { useNavigateApp } from '~/hooks/useNavigateApp';
 
 export const VerifyLoginTokenEffect = () => {
-  const [searchParams] = useSearchParams();
-  const loginToken = searchParams.get('loginToken');
-
   const isLogged = useIsLogged();
   const navigate = useNavigateApp();
   const { verifyLoginToken } = useVerifyLogin();
@@ -25,7 +21,16 @@ export const VerifyLoginTokenEffect = () => {
 
     hasVerifiedRef.current = true;
 
+    const loginToken = new URLSearchParams(
+      window.location.hash.substring(1),
+    ).get('loginToken');
+
     if (isDefined(loginToken)) {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname + window.location.search,
+      );
       verifyLoginToken(loginToken);
     } else if (!isLogged) {
       navigate(AppPath.SignInUp);

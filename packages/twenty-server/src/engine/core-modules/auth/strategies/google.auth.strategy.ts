@@ -15,6 +15,7 @@ import {
   AuthException,
   AuthExceptionCode,
 } from 'src/engine/core-modules/auth/auth.exception';
+import { type SocialSsoFlowRequest } from 'src/engine/core-modules/auth/services/social-sso-flow-binding.service';
 import { type SocialSsoSignInUpActionType } from 'src/engine/core-modules/auth/types/sign-in-up.type';
 import { type SocialSsoState } from 'src/engine/core-modules/auth/types/social-sso-state.type';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
@@ -49,7 +50,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     });
   }
 
-  authenticate(req: Request, options: AuthenticateOptionsGoogle) {
+  authenticate(req: SocialSsoFlowRequest, options: AuthenticateOptionsGoogle) {
     options = {
       ...options,
       state: JSON.stringify({
@@ -59,6 +60,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         action: req.query.action,
         locale: req.query.locale,
         returnToPath: req.query.returnToPath,
+        browserNonce: req.socialSsoBrowserNonce,
       }),
     };
 
